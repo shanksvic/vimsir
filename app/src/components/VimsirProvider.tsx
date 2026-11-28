@@ -1,7 +1,8 @@
 "use client";
 
 import type { User } from "@supabase/supabase-js";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet, type AnchorWallet } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
 import {
   createContext,
   type ReactNode,
@@ -12,7 +13,7 @@ import {
   useState
 } from "react";
 import { fetchLiveListings, saveListingMetadata } from "../../lib/api";
-import { isOnChainConfigured } from "../../lib/program";
+import { approveOnChain, claimOnChain, createListingOnChain, isOnChainConfigured, purchaseOnChain, refundOnChain, updateListingOnChain } from "../../lib/program";
 import { getSupabaseClient } from "../../lib/supabase";
 import type {
   AgentListing,
@@ -36,6 +37,10 @@ interface PersistedState {
   agents: AgentListing[];
   purchases: PurchaseRecord[];
   feed: { time: string; text: string }[];
+}
+
+function isPublicKeyAddress(value: string): boolean {
+  try { new PublicKey(value); return true; } catch { return false; }
 }
 
 function mapSupabaseUser(user: User): AuthUserProfile {
@@ -313,12 +318,12 @@ interface VimsirContextValue {
   isTrialOpen: (p: PurchaseRecord) => boolean;
   canRefund: (p: PurchaseRecord) => boolean;
   canClaim: (p: PurchaseRecord) => boolean;
-  purchaseAgent: (agent: AgentListing, kind: PurchaseKind, days: number) => { ok: boolean; error?: string; purchase?: PurchaseRecord };
+  purchaseAgent: (agent: AgentListing, kind: PurchaseKind, days: number) => Promise<{ ok: boolean; error?: string; purchase?: PurchaseRecord }>;
   markPurchaseUsed: (purchaseId: string) => void;
   markPurchaseFailed: (purchaseId: string) => void;
-  approvePurchase: (purchaseId: string, rating: number, reviewText?: string) => void;
-  refundPurchase: (purchaseId: string) => { ok: boolean; error?: string };
-  claimAfterWindow: (purchaseId: string) => { ok: boolean; error?: string };
+  approvePurchase: (purchaseId: string, rating: number, reviewText?: string) => Promise<{ ok: boolean; error?: string }>;
+  refundPurchase: (purchaseId: string) => Promise<{ ok: boolean; error?: string }>;
+  claimAfterWindow: (purchaseId: string) => Promise<{ ok: boolean; error?: string }>;
   createListing: (input: {
     name: string;
     category: string;
@@ -329,13 +334,15 @@ interface VimsirContextValue {
     rentDays: number;
     buyPriceUsdc: number;
   }) => Promise<{ ok: boolean; error?: string; listing?: AgentListing }>;
-  toggleListingActive: (agentId: string) => void;
+  toggleListingActive: (agentId: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const VimsirContext = createContext<VimsirContextValue | null>(null);
 
 export function VimsirProvider({ children }: { children: ReactNode }) {
   const wallet = useWallet();
+  const { connection } = useConnection();
+  const walletSigner = wallet.publicKey && wallet.signTransaction && wallet.signAllTransactions ? wallet as unknown as AnchorWallet : null;
   const supabaseClient = useMemo(() => getSupabaseClient(), []);
   const supabaseConfigured = Boolean(supabaseClient);
   const [state, setState] = useState<PersistedState>(() => buildSeedState());
@@ -657,7 +664,10 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
   );
 
   const isTrialOpen = useCallback(
-    (p: PurchaseRecord) => p.status === "Escrowed" && state.simNowSecs <= p.createdAtSecs + DEMO_TRIAL_SECS,
+    (p: PurchaseRecord) => {
+      const now = isPublicKeyAddress(p.onchainPubkey) ? Math.floor(Date.now() / 1000) : state.simNowSecs;
+      return p.status === "Escrowed" && now <= p.createdAtSecs + (p.trialWindowSecs ?? DEMO_TRIAL_SECS);
+    },
     [state.simNowSecs]
   );
 
@@ -667,65 +677,56 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
   );
 
   const canClaim = useCallback(
-    (p: PurchaseRecord) => p.status === "Escrowed" && state.simNowSecs > p.createdAtSecs + DEMO_TRIAL_SECS,
+    (p: PurchaseRecord) => {
+      const now = isPublicKeyAddress(p.onchainPubkey) ? Math.floor(Date.now() / 1000) : state.simNowSecs;
+      return p.status === "Escrowed" && now > p.createdAtSecs + (p.trialWindowSecs ?? DEMO_TRIAL_SECS);
+    },
     [state.simNowSecs]
   );
 
   const purchaseAgent = useCallback(
-    (agent: AgentListing, kind: PurchaseKind, days: number) => {
-      if (!authUser && !wallet.publicKey) {
-        return { ok: false, error: "Sign in or connect Phantom first." };
+    async (agent: AgentListing, kind: PurchaseKind, days: number) => {
+      if (!authUser) return { ok: false, error: "Sign in before making a purchase." };
+      if (isPublicKeyAddress(agent.onchainPubkey)) {
+        if (!walletSigner) return { ok: false, error: "Connect Phantom after signing in to purchase this Devnet listing." };
+        try {
+          const result = await purchaseOnChain({ connection, wallet: walletSigner, listingPubkey: agent.onchainPubkey, kind });
+          const effectiveDays = kind === "Rental" ? agent.rentDays : 0;
+          const amount = kind === "Rental" ? agent.rentPriceUsdc : agent.buyPriceUsdc;
+          const now = Math.floor(Date.now() / 1000);
+          const purchase: PurchaseRecord = {
+            id: `pur_${result.nonce}`, onchainPubkey: result.purchasePubkey, listingId: agent.id,
+            listingPubkey: agent.onchainPubkey, buyerWallet: walletSigner.publicKey.toBase58(), creatorWallet: agent.creatorWallet,
+            kind, days: result.rentDays || effectiveDays, amountUsdc: result.amountUsdc, status: "Escrowed", createdAtSecs: now,
+            expiresAtSecs: kind === "Rental" ? now + (result.rentDays || effectiveDays) * 86400 : 0, firstUsedAtSecs: 0,
+            rating: 0, failedAttempt: false, txSignature: result.signature, trialWindowSecs: result.trialWindowSecs
+          };
+          setState((prev) => ({ ...prev, purchases: [purchase, ...prev.purchases], feed: [{ time: "just now", text: `${agent.name} ${kind} confirmed on Devnet` }, ...prev.feed].slice(0, 12) }));
+          return { ok: true, purchase };
+        } catch (error) { return { ok: false, error: error instanceof Error ? error.message : "Devnet purchase failed." }; }
       }
       const amount = kind === "Rental" ? agent.rentPriceUsdc * days : agent.buyPriceUsdc;
       if (amount <= 0) return { ok: false, error: "Option unavailable for this listing." };
-      if (currentAccount && currentAccount.usdcBalance < amount) {
-        return { ok: false, error: `Insufficient Test USDC (${currentAccount.usdcBalance.toFixed(2)} < ${amount}).` };
-      }
-
-      const buyer = activeWalletAddress || authUser?.id || "7xKp9mQ2";
+      if (!currentAccount) return { ok: false, error: "Sign in to start a demo buyer session." };
+      if (currentAccount.usdcBalance < amount) return { ok: false, error: `Insufficient demo USDC (${currentAccount.usdcBalance.toFixed(2)} < ${amount}).` };
+      const buyer = activeWalletAddress || authUser.id;
       const purchase: PurchaseRecord = {
-        id: `pur_${Date.now().toString(36)}`,
-        onchainPubkey: `Pur${Date.now().toString(36)}Devnet`,
-        listingId: agent.id,
-        listingPubkey: agent.onchainPubkey,
-        buyerWallet: buyer,
-        creatorWallet: agent.creatorWallet,
-        kind,
-        days: kind === "Rental" ? days : 0,
-        amountUsdc: amount,
-        status: "Escrowed",
-        createdAtSecs: state.simNowSecs,
-        expiresAtSecs: kind === "Rental" ? state.simNowSecs + days * 86400 : 0,
-        firstUsedAtSecs: 0,
-        rating: 0,
-        failedAttempt: false,
-        txSignature: `demoTx${Date.now().toString(36)}`
+        id: `pur_${Date.now().toString(36)}`, onchainPubkey: `Pur${Date.now().toString(36)}Devnet`, listingId: agent.id,
+        listingPubkey: agent.onchainPubkey, buyerWallet: buyer, creatorWallet: agent.creatorWallet, kind,
+        days: kind === "Rental" ? days : 0, amountUsdc: amount, status: "Escrowed", createdAtSecs: state.simNowSecs,
+        expiresAtSecs: kind === "Rental" ? state.simNowSecs + days * 86400 : 0, firstUsedAtSecs: 0,
+        rating: 0, failedAttempt: false, txSignature: `demoTx${Date.now().toString(36)}`
       };
-
       setState((prev) => ({
         ...prev,
-        accounts: prev.accounts.map((a) =>
-          a.id === prev.currentUserId ? { ...a, usdcBalance: a.usdcBalance - amount } : a
-        ),
-        agents: prev.agents.map((ag) =>
-          ag.id === agent.id
-            ? {
-                ...ag,
-                rentalsCount: kind === "Rental" ? ag.rentalsCount + 1 : ag.rentalsCount,
-                licensesCount: kind === "License" ? ag.licensesCount + 1 : ag.licensesCount
-              }
-            : ag
-        ),
+        accounts: prev.accounts.map((a) => a.id === prev.currentUserId ? { ...a, usdcBalance: a.usdcBalance - amount } : a),
+        agents: prev.agents.map((ag) => ag.id === agent.id ? { ...ag, rentalsCount: kind === "Rental" ? ag.rentalsCount + 1 : ag.rentalsCount, licensesCount: kind === "License" ? ag.licensesCount + 1 : ag.licensesCount } : ag),
         purchases: [purchase, ...prev.purchases],
-        feed: [
-          { time: "just now", text: `${agent.name} ${kind} (${amount} USDC) -> Escrowed` },
-          ...prev.feed
-        ].slice(0, 12)
+        feed: [{ time: "just now", text: `${agent.name} ${kind} (${amount} USDC) -> simulated escrow` }, ...prev.feed].slice(0, 12)
       }));
-
       return { ok: true, purchase };
     },
-    [authUser, currentAccount, wallet.publicKey, activeWalletAddress, state.simNowSecs]
+    [authUser, currentAccount, walletSigner, activeWalletAddress, state.simNowSecs, connection]
   );
 
   const markPurchaseUsed = useCallback((purchaseId: string) => {
@@ -754,99 +755,70 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const approvePurchase = useCallback(
-    (purchaseId: string, rating: number, reviewText?: string) => {
+    async (purchaseId: string, rating: number, reviewText?: string) => {
+      const target = state.purchases.find((p) => p.id === purchaseId);
+      if (!target || target.status !== "Escrowed") return { ok: false, error: "This purchase is no longer escrowed." };
+      if (isPublicKeyAddress(target.onchainPubkey)) {
+        if (!walletSigner) return { ok: false, error: "Connect the purchasing wallet before approving." };
+        try {
+          const signature = await approveOnChain({ connection, wallet: walletSigner, purchasePubkey: target.onchainPubkey, rating });
+          setState((prev) => ({ ...prev, purchases: prev.purchases.map((p) => p.id === purchaseId ? { ...p, status: "Released", rating, settlementTxSignature: signature } : p), feed: [{ time: "just now", text: `Escrow approved on Devnet (${signature.slice(0, 8)}...)` }, ...prev.feed].slice(0, 12) }));
+          return { ok: true };
+        } catch (error) { return { ok: false, error: error instanceof Error ? error.message : "Devnet approval failed." }; }
+      }
       setState((prev) => {
-        const target = prev.purchases.find((p) => p.id === purchaseId);
-        if (!target || target.status !== "Escrowed") return prev;
-        const payout = target.amountUsdc * (1 - FEE_BPS / 10000);
+        const current = prev.purchases.find((p) => p.id === purchaseId);
+        if (!current || current.status !== "Escrowed") return prev;
+        const payout = current.amountUsdc * (1 - FEE_BPS / 10000);
         const author = authUser?.name || prev.accounts.find((a) => a.id === prev.currentUserId)?.name || "Buyer";
-
         return {
           ...prev,
-          purchases: prev.purchases.map((p) =>
-            p.id === purchaseId ? { ...p, status: "Released", rating } : p
-          ),
-          agents: prev.agents.map((ag) =>
-            ag.id === target.listingId
-              ? {
-                  ...ag,
-                  totalEarnedUsdc: ag.totalEarnedUsdc + payout,
-                  ratingSum: rating > 0 ? ag.ratingSum + rating : ag.ratingSum,
-                  ratingCount: rating > 0 ? ag.ratingCount + 1 : ag.ratingCount,
-                  reviews:
-                    reviewText && reviewText.trim()
-                      ? [{ author, rating: rating || 5, text: reviewText.trim() }, ...ag.reviews]
-                      : ag.reviews
-                }
-              : ag
-          ),
-          accounts: prev.accounts.map((ac) =>
-            ac.wallet === target.creatorWallet
-              ? { ...ac, usdcBalance: ac.usdcBalance + payout }
-              : ac
-          ),
-          feed: [
-            { time: "just now", text: `Approved ${purchaseId} (${rating}★) -> ${payout.toFixed(2)} USDC released` },
-            ...prev.feed
-          ].slice(0, 12)
+          purchases: prev.purchases.map((p) => p.id === purchaseId ? { ...p, status: "Released", rating } : p),
+          agents: prev.agents.map((ag) => ag.id === current.listingId ? { ...ag, totalEarnedUsdc: ag.totalEarnedUsdc + payout, ratingSum: rating > 0 ? ag.ratingSum + rating : ag.ratingSum, ratingCount: rating > 0 ? ag.ratingCount + 1 : ag.ratingCount, reviews: reviewText?.trim() ? [{ author, rating: rating || 5, text: reviewText.trim() }, ...ag.reviews] : ag.reviews } : ag),
+          accounts: prev.accounts.map((ac) => ac.wallet === current.creatorWallet ? { ...ac, usdcBalance: ac.usdcBalance + payout } : ac),
+          feed: [{ time: "just now", text: `Demo approval (${rating} stars), ${payout.toFixed(2)} USDC simulated` }, ...prev.feed].slice(0, 12)
         };
       });
+      return { ok: true };
     },
-    [authUser?.name]
+    [authUser?.name, state.purchases, walletSigner, connection]
   );
 
   const refundPurchase = useCallback(
-    (purchaseId: string) => {
+    async (purchaseId: string) => {
       const target = state.purchases.find((p) => p.id === purchaseId);
-      if (!target || !canRefund(target)) {
-        return { ok: false, error: "Refund rejected: already used or trial window expired." };
+      if (!target || !canRefund(target)) return { ok: false, error: "Refund rejected: already used or trial window expired." };
+      if (isPublicKeyAddress(target.onchainPubkey)) {
+        if (!walletSigner) return { ok: false, error: "Connect the purchasing wallet before requesting a refund." };
+        try {
+          const signature = await refundOnChain({ connection, wallet: walletSigner, purchasePubkey: target.onchainPubkey });
+          setState((prev) => ({ ...prev, purchases: prev.purchases.map((p) => p.id === purchaseId ? { ...p, status: "Refunded", settlementTxSignature: signature } : p), feed: [{ time: "just now", text: `Refund confirmed on Devnet (${signature.slice(0, 8)}...)` }, ...prev.feed].slice(0, 12) }));
+          return { ok: true };
+        } catch (error) { return { ok: false, error: error instanceof Error ? error.message : "Devnet refund failed." }; }
       }
-      setState((prev) => ({
-        ...prev,
-        purchases: prev.purchases.map((p) =>
-          p.id === purchaseId ? { ...p, status: "Refunded" } : p
-        ),
-        accounts: prev.accounts.map((a) =>
-          a.wallet === target.buyerWallet ? { ...a, usdcBalance: a.usdcBalance + target.amountUsdc } : a
-        ),
-        feed: [
-          { time: "just now", text: `Refunded ${target.amountUsdc} USDC in full (${purchaseId})` },
-          ...prev.feed
-        ].slice(0, 12)
-      }));
+      setState((prev) => ({ ...prev, purchases: prev.purchases.map((p) => p.id === purchaseId ? { ...p, status: "Refunded" } : p), accounts: prev.accounts.map((a) => a.wallet === target.buyerWallet ? { ...a, usdcBalance: a.usdcBalance + target.amountUsdc } : a), feed: [{ time: "just now", text: `Demo refund ${target.amountUsdc} USDC simulated` }, ...prev.feed].slice(0, 12) }));
       return { ok: true };
     },
-    [state.purchases, canRefund]
+    [state.purchases, canRefund, walletSigner, connection]
   );
 
   const claimAfterWindow = useCallback(
-    (purchaseId: string) => {
+    async (purchaseId: string) => {
       const target = state.purchases.find((p) => p.id === purchaseId);
-      if (!target || !canClaim(target)) {
-        return { ok: false, error: "Trial window is still open." };
+      if (!target || !canClaim(target)) return { ok: false, error: "Trial window is still open." };
+      if (isPublicKeyAddress(target.onchainPubkey)) {
+        if (!walletSigner) return { ok: false, error: "Connect the creator wallet before claiming escrow." };
+        try {
+          const signature = await claimOnChain({ connection, wallet: walletSigner, purchasePubkey: target.onchainPubkey });
+          setState((prev) => ({ ...prev, purchases: prev.purchases.map((p) => p.id === purchaseId ? { ...p, status: "Released", settlementTxSignature: signature } : p), feed: [{ time: "just now", text: `Creator claim confirmed on Devnet (${signature.slice(0, 8)}...)` }, ...prev.feed].slice(0, 12) }));
+          return { ok: true };
+        } catch (error) { return { ok: false, error: error instanceof Error ? error.message : "Devnet claim failed." }; }
       }
       const payout = target.amountUsdc * (1 - FEE_BPS / 10000);
-      setState((prev) => ({
-        ...prev,
-        purchases: prev.purchases.map((p) =>
-          p.id === purchaseId ? { ...p, status: "Released" } : p
-        ),
-        agents: prev.agents.map((ag) =>
-          ag.id === target.listingId
-            ? { ...ag, totalEarnedUsdc: ag.totalEarnedUsdc + payout }
-            : ag
-        ),
-        accounts: prev.accounts.map((a) =>
-          a.wallet === target.creatorWallet ? { ...a, usdcBalance: a.usdcBalance + payout } : a
-        ),
-        feed: [
-          { time: "just now", text: `Builder claimed ${payout.toFixed(2)} USDC after trial window` },
-          ...prev.feed
-        ].slice(0, 12)
-      }));
+      setState((prev) => ({ ...prev, purchases: prev.purchases.map((p) => p.id === purchaseId ? { ...p, status: "Released" } : p), agents: prev.agents.map((ag) => ag.id === target.listingId ? { ...ag, totalEarnedUsdc: ag.totalEarnedUsdc + payout } : ag), accounts: prev.accounts.map((a) => a.wallet === target.creatorWallet ? { ...a, usdcBalance: a.usdcBalance + payout } : a), feed: [{ time: "just now", text: `Demo claim ${payout.toFixed(2)} USDC simulated` }, ...prev.feed].slice(0, 12) }));
       return { ok: true };
     },
-    [state.purchases, canClaim]
+    [state.purchases, canClaim, walletSigner, connection]
   );
 
   const createListing = useCallback(
@@ -860,14 +832,21 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
       rentDays: number;
       buyPriceUsdc: number;
     }) => {
-      const creatorWallet = activeWalletAddress || (authUser ? `auth:${authUser.id}` : null);
-      if (!creatorWallet) return { ok: false, error: "Sign in or connect Phantom first." };
+      if (!authUser) return { ok: false, error: "Sign in before publishing an agent." };
+      if (!authUser.isOrg) return { ok: false, error: "Switch to a Builder account to publish an agent." };
+      if (!walletSigner) return { ok: false, error: "Connect Phantom after signing in to publish on Devnet." };
+      const creatorWallet = walletSigner.publicKey.toBase58();
+      if (input.rentPriceUsdc < 0 || input.buyPriceUsdc < 0) return { ok: false, error: "Prices cannot be negative." };
       if (input.rentPriceUsdc <= 0 && input.buyPriceUsdc <= 0) {
         return { ok: false, error: "Set at least one of rent price or buy price > 0." };
       }
 
-      const listingId = Math.floor(Date.now() / 1000);
-      const onchainPubkey = `Lst${Date.now().toString(36)}Devnet`;
+      const listingId = Date.now();
+      let onchainPubkey: string;
+      try {
+        const result = await createListingOnChain({ connection, wallet: walletSigner, listingId, rentPriceUsdc: input.rentPriceUsdc, rentDays: input.rentDays, buyPriceUsdc: input.buyPriceUsdc });
+        onchainPubkey = result.listingPubkey;
+      } catch (error) { return { ok: false, error: error instanceof Error ? error.message : "Devnet listing failed." }; }
       const metaRes = await saveListingMetadata({
         onchainPubkey,
         creatorWallet,
@@ -929,15 +908,26 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, listing: newAgent };
     },
-    [activeWalletAddress, authUser]
+    [authUser, walletSigner, connection]
   );
 
-  const toggleListingActive = useCallback((agentId: string) => {
+  const toggleListingActive = useCallback(async (agentId: string) => {
+    const listing = state.agents.find((agent) => agent.id === agentId);
+    if (!listing) return { ok: false, error: "Listing not found." };
+    if (isPublicKeyAddress(listing.onchainPubkey)) {
+      if (!walletSigner) return { ok: false, error: "Connect the creator wallet before changing listing status." };
+      try {
+        await updateListingOnChain({ connection, wallet: walletSigner, listingPubkey: listing.onchainPubkey, active: !listing.active });
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : "Devnet listing update failed." };
+      }
+    }
     setState((prev) => ({
       ...prev,
-      agents: prev.agents.map((a) => (a.id === agentId ? { ...a, active: !a.active } : a))
+      agents: prev.agents.map((agent) => agent.id === agentId ? { ...agent, active: !agent.active } : agent)
     }));
-  }, []);
+    return { ok: true };
+  }, [state.agents, walletSigner, connection]);
 
   const value: VimsirContextValue = {
     theme: state.theme,

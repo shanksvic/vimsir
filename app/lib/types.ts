@@ -54,6 +54,8 @@ export interface PurchaseRecord {
   rating: number;
   failedAttempt?: boolean;
   txSignature?: string;
+  settlementTxSignature?: string;
+  trialWindowSecs?: number;
 }
 
 export type UserRole = "Buyer" | "Builder";

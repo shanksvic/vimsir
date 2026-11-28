@@ -1,6 +1,6 @@
 # Vimsir
 
-Vimsir is an AI agent marketplace demo where buyers discover focused tools and creators publish agents. Its Solana Anchor escrow program supports agent listings, time-based rentals and lifetime licenses, and USDC settlement. The current web app still simulates checkout, purchases, payouts, and access; it is not connected to the deployed program.
+Vimsir is an AI agent marketplace demo where buyers discover focused tools and creators publish agents. Its Solana Anchor escrow program supports agent listings, time-based rentals and lifetime licenses, and USDC settlement. The web app uses Supabase Auth when project credentials are configured and keeps wallet connection behind sign-in. The Anchor client is linked to the deployed Devnet program for builder listing management and escrow actions on valid on-chain listings. Seeded showcase agents and their purchases remain demo data; gateway access enforcement and listing metadata persistence are not yet complete.
 
 ## Links
 
@@ -22,13 +22,13 @@ Vimsir is an AI agent marketplace demo where buyers discover focused tools and c
 | Live demo link | [vimsir.vercel.app](https://vimsir.vercel.app) |
 | Solana SDK use | Anchor Rust + TypeScript client/test dependencies; web checkout is not yet wired to on-chain transactions |
 
-**Submission status:** the Rust source and a Devnet program address are now documented. The demo video is still missing, and the contract tests have not been run successfully in this environment. The supplied TypeScript test harness had malformed imports and a broken `describe` declaration; those syntax issues have been repaired, but the Anchor CLI, Rust toolchain, and local validator are not available here to compile or execute it. Verify with the commands below before presenting the contract as tested.
+**Submission status:** the Rust source and a Devnet program address are now documented. The demo video is still missing, and the contract tests have not been run successfully in this environment. The frontend build and demo endpoint tests are checked separately below. The supplied TypeScript test harness had malformed imports and a broken `describe` declaration; those syntax issues have been repaired, but the Anchor CLI, Rust toolchain, and local validator are not available here to compile or execute it. Verify with the commands below before presenting the contract as tested.
 
 ## Contract overview
 
-The Anchor program provides configuration, listing management, escrowed purchases, usage marking, buyer approval, timed creator claims, and buyer refunds. The frontend handoff and PDA/account details are in [`smart-contracts/vimsir-escrow/FRONTEND_HANDOFF.md`](smart-contracts/vimsir-escrow/FRONTEND_HANDOFF.md). The IDL and program address are included in that same directory.
+The Anchor program provides configuration, listing management, escrowed purchases, usage marking, buyer approval, timed creator claims, and buyer refunds. The frontend handoff and PDA/account details are in [`smart-contracts/vimsir-escrow/FRONTEND_HANDOFF.md`](smart-contracts/vimsir-escrow/FRONTEND_HANDOFF.md). The IDL and program address are included in that same directory. The application documentation is available at [`/docs`](https://vimsir.vercel.app/docs) and explains the integration flow and current limits.
 
-The Devnet account is executable, but this does not establish that its deployed binary matches the source in this repository. Before production use, verify the deployed program build and initialize the on-chain config with the intended USDC mint, treasury, oracle, fee, and trial window. Never commit deployer keypairs.
+The Devnet account is executable, but this does not establish that its deployed binary matches the source in this repository. Anchor provides `anchor verify <PROGRAM_ID>` to compare a locally compiled artifact with deployed bytecode. To run that without installing Anchor on your PC, use a remote Linux workspace such as GitHub Codespaces with the project toolchain, then run the command from `smart-contracts/vimsir-escrow`. Verification requires a compatible build artifact; this repository currently does not include the program-address keypair needed by some Anchor build setups, so the remote workspace may need the original program keypair or an adjusted reproducible-build process. Do not upload or commit a deployer/upgrade-authority keypair. Before production use, verify the deployed program build and initialize the on-chain config with the intended USDC mint, treasury, oracle, fee, and trial window. Never commit deployer keypairs.
 
 ### Build and test the Anchor program
 
@@ -63,7 +63,7 @@ cp .env.example app/.env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Supabase Auth and database integration require Supabase project credentials; without them the app uses its local sandbox flow. Scout needs a valid server-side Gemini API key.
+Open [http://localhost:3000](http://localhost:3000). Supabase Auth requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`; until those are configured in Vercel, sign-in is the labeled local sandbox. The demo wallet and sample data are not production identity or persistence. Scout needs a valid server-side Gemini API key, which is intentionally deferred.
 
 ## Checks
 

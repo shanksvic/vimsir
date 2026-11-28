@@ -11,8 +11,6 @@ export function SiteHeader() {
   const router = useRouter();
   const isLanding = pathname === "/";
   const {
-    theme,
-    toggleTheme,
     authUser,
     accounts,
     currentAccount,
@@ -54,10 +52,14 @@ export function SiteHeader() {
   ).length;
 
   const navLinks = [
-    { href: "/", label: "Home" },
     { href: "/discover", label: "Discover" },
-    { href: "/purchases", label: "My Purchases", badge: activePurchasesCount },
-    { href: "/builder", label: "Builder Studio" }
+    { href: "/docs", label: "Documentation" },
+    ...(!isLanding && authUser
+      ? [
+          { href: "/purchases", label: "My Purchases", badge: activePurchasesCount },
+          { href: "/builder", label: "Builder Studio" }
+        ]
+      : [])
   ];
 
   return (
@@ -74,22 +76,7 @@ export function SiteHeader() {
             {mobileNavOpen ? "✕" : "☰"}
           </button>
 
-          <Link href="/" className="inline-flex items-center gap-2 sm:gap-2.5 shrink-0 no-underline text-inherit">
-            <span className="w-7 h-7 rounded flex items-center justify-center bg-[var(--text)] text-[var(--bg)]">
-              <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
-                <path
-                  d="M3.5 4.5L9 13.5L14.5 4.5"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="text-[17px] sm:text-[19px] font-medium tracking-tight whitespace-nowrap">
-              vimsir<span className="opacity-45 mx-0.5">—</span>market
-            </span>
-          </Link>
+          <Link href="/" className="vimsir-wordmark shrink-0 no-underline text-inherit">vimsir</Link>
         </div>
 
         <nav className="hidden md:flex items-center gap-5" aria-label="Primary">
@@ -116,20 +103,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border whitespace-nowrap bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-2)]"
-            title="Toggle Light / Dark theme"
-            aria-label="Toggle theme"
-          >
-            <span>{theme === "dark" ? "☾" : "☀"}</span>
-            <span className="hidden lg:inline">{theme === "dark" ? "Dark" : "Light"}</span>
-          </button>
-
-          <div className="hidden sm:block">
-            <WalletMultiButton />
-          </div>
+          {authUser && <div className="hidden sm:block"><WalletMultiButton /></div>}
 
           <div className="relative" ref={menuRef}>
             {authUser ? (
@@ -189,13 +163,13 @@ export function SiteHeader() {
                 >
                   Account &amp; Wallet settings
                 </Link>
-                <Link
+                {!isLanding && <Link
                   href={authUser.isOrg ? "/builder" : "/purchases"}
                   onClick={() => setMenuOpen(false)}
                   className="block w-full text-left px-2.5 py-2 rounded-lg text-[13px] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] no-underline"
                 >
                   {authUser.isOrg ? "Open Builder Studio" : "Open My Purchases"}
-                </Link>
+                </Link>}
 
                 {authUser.source === "demo" && (
                   <>
@@ -286,9 +260,7 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          <div className="pt-2.5 border-t border-[var(--border)] sm:hidden">
-            <WalletMultiButton />
-          </div>
+          {authUser && <div className="pt-2.5 border-t border-[var(--border)] sm:hidden"><WalletMultiButton /></div>}
         </div>
       )}
     </header>

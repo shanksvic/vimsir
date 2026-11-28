@@ -299,9 +299,9 @@ export default function BuilderPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        toggleListingActive(a.id);
-                        showToast(`${a.name} is now ${a.active ? "Paused" : "Active"}.`);
+                      onClick={async () => {
+                        const result = await toggleListingActive(a.id);
+                        showToast(result.ok ? `${a.name} is now ${a.active ? "Paused" : "Active"}.` : result.error || "Listing update failed.");
                       }}
                       className="self-start sm:self-auto px-3 py-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium shrink-0"
                     >
@@ -337,9 +337,9 @@ export default function BuilderPage() {
                         <button
                           type="button"
                           disabled={!claimable}
-                          onClick={() => {
-                            const res = claimAfterWindow(p.id);
-                            showToast(res.ok ? `Claimed ${payout.toFixed(2)} USDC!` : res.error || "Blocked");
+                          onClick={async () => {
+                            const res = await claimAfterWindow(p.id);
+                            showToast(res.ok ? `Claim transaction confirmed.` : res.error || "Claim failed");
                           }}
                           className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold disabled:opacity-45 shrink-0"
                         >

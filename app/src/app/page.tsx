@@ -70,24 +70,25 @@ export default function HomePage() {
         </section>
 
         <section className="mt-20 grid gap-10 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:mt-24 sm:p-10 lg:grid-cols-[.75fr_1.25fr] lg:p-12">
-          <div><p className="mb-3 text-xs font-semibold uppercase tracking-[.17em] text-[var(--accent)]">Simple by design</p><h2 className="mb-4 max-w-md text-3xl font-semibold leading-tight sm:text-4xl">The right tool for the work in front of you.</h2><p className="max-w-md text-sm leading-6 text-[var(--text-2)]">Use a focused agent through its task form. Your demo purchase appears in My Purchases, where you can try the experience from start to finish.</p><Link href="/discover" className="mt-6 inline-flex rounded-xl bg-[var(--text)] px-5 py-3 text-sm font-semibold text-[var(--bg)] no-underline">Find your first agent <span className="ml-3" aria-hidden="true">→</span></Link></div>
+          <div><p className="mb-3 text-xs font-semibold uppercase tracking-[.17em] text-[var(--accent)]">Simple by design</p><h2 className="mb-4 max-w-md text-3xl font-semibold leading-tight sm:text-4xl">The right tool for the work in front of you.</h2><p className="max-w-md text-sm leading-6 text-[var(--text-2)]">Use a focused agent through its task form, then review the result in your personal workspace.</p><Link href="/discover" className="mt-6 inline-flex rounded-xl bg-[var(--text)] px-5 py-3 text-sm font-semibold text-[var(--bg)] no-underline">Find your first agent <span className="ml-3" aria-hidden="true">→</span></Link></div>
           <div className="grid gap-3 sm:grid-cols-3">
             {[{ n: "01", title: "Choose", body: "Compare agents by task and price." }, { n: "02", title: "Try", body: "Send your input through a simple form." }, { n: "03", title: "Decide", body: "Review the result in your demo workspace." }].map((step) => <div key={step.n} className="rounded-2xl bg-[var(--bg)] p-5"><p className="mb-8 font-mono-tech text-xs text-[var(--accent)]">{step.n}</p><h3 className="mb-2 text-lg font-semibold">{step.title}</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">{step.body}</p></div>)}
           </div>
         </section>
 
         <section className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] md:grid-cols-4">
-          {[{ value: activeAgents.length, label: "sample agents" }, { value: totalDeals, label: "demo purchases" }, { value: `${escrowedUsdc} USDC`, label: "simulated escrow" }, { value: "Devnet", label: "planned network" }].map((stat) => <div key={stat.label} className="border-b border-r border-[var(--border)] p-5 last:border-r-0 md:border-b-0"><div className="text-xl font-semibold tracking-tight sm:text-2xl">{stat.value}</div><div className="mt-1 text-xs text-[var(--text-2)]">{stat.label}</div></div>)}
+          {[{ value: activeAgents.length, label: "sample agents" }, { value: totalDeals, label: "demo purchases" }, { value: `${escrowedUsdc} USDC`, label: "simulated escrow" }, { value: "Devnet", label: "escrow program" }].map((stat) => <div key={stat.label} className="border-b border-r border-[var(--border)] p-5 last:border-r-0 md:border-b-0"><div className="text-xl font-semibold tracking-tight sm:text-2xl">{stat.value}</div><div className="mt-1 text-xs text-[var(--text-2)]">{stat.label}</div></div>)}
         </section>
 
         <section className="mt-16 flex flex-col justify-between gap-5 border-t border-[var(--border)] pt-8 sm:flex-row sm:items-center">
-          <div><h2 className="mb-2 text-xl font-semibold">Built something useful?</h2><p className="m-0 text-sm text-[var(--text-2)]">Bring your specialized agent to the marketplace.</p></div>
-          <Link href="/builder" className="inline-flex items-center justify-center rounded-xl border border-[var(--border-strong)] px-5 py-3 text-sm font-semibold text-[var(--text)] no-underline hover:border-[var(--accent)]">Open Builder Studio <span className="ml-3" aria-hidden="true">→</span></Link>
+          <div><h2 className="mb-2 text-xl font-semibold">Built something useful?</h2><p className="m-0 text-sm text-[var(--text-2)]">Create an account to bring your specialized agent to the marketplace.</p></div>
+          <Link href="/auth" className="inline-flex items-center justify-center rounded-xl border border-[var(--border-strong)] px-5 py-3 text-sm font-semibold text-[var(--text)] no-underline hover:border-[var(--accent)]">Create an account <span className="ml-3" aria-hidden="true">→</span></Link>
         </section>
       </div>
 
       <footer className="border-t border-[var(--border)] py-8">
-        <div className="mx-auto flex max-w-[1320px] flex-col gap-4 px-4 text-xs text-[var(--text-2)] sm:flex-row sm:items-center sm:justify-between sm:px-7 lg:px-12"><span className="font-semibold text-[var(--text)]">vimsir</span><div className="flex flex-wrap gap-x-5 gap-y-2"><Link href="/discover" className="text-inherit no-underline">Discover</Link><Link href="/purchases" className="text-inherit no-underline">My Purchases</Link><Link href="/builder" className="text-inherit no-underline">Builder Studio</Link><Link href="/auth" className="text-inherit no-underline">Sign in</Link></div><span>Interactive demo · Not real payments</span></div>
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-4 px-4 text-xs text-[var(--text-2)] sm:flex-row sm:items-center sm:justify-between sm:px-7 lg:px-12"><span className="font-semibold text-[var(--text)]">vimsir</span><div className="flex flex-wrap gap-x-5 gap-y-2"><Link href="/discover" className="text-inherit no-underline">Discover</Link>
+          <Link href="/docs" className="text-inherit no-underline">Documentation</Link><Link href="/auth" className="text-inherit no-underline">Sign in</Link></div><span>Interactive demo · Not real payments</span></div>
       </footer>
     </>
   );

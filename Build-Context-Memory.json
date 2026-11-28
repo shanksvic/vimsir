@@ -404,6 +404,255 @@
         "Test end-to-end against teammates' /api/listings and /api/agents/[id]/invoke on Solana Devnet"
       ],
       "notes": "next build succeeded cleanly (8/8 routes compiled and typed)."
+    },
+    {
+      "session_id": "session_005",
+      "timestamp": "2026-11-28T21:39:21Z",
+      "ai_agent": "Codex (GPT-6)",
+      "current_phase": "MVP integration and polish",
+      "progress": {
+        "completed": [
+          "Applied requested dark graphite, warm brown, and stone palette tokens.",
+          "Gated wallet controls behind authenticated UI and disabled wallet auto-connect.",
+          "Added /docs describing marketplace integrations and current deployment boundaries.",
+          "Linked Anchor 0.29 client to supplied Devnet IDL and contract for valid on-chain records.",
+          "Updated public landing links to keep My Purchases and Builder Studio out of the public page."
+        ],
+        "in_progress": [
+          "Rerun Next production build after fixing Anchor legacy IDL account types.",
+          "Run demo endpoint tests and inspect deployment readiness."
+        ],
+        "blocked": [
+          "Production Supabase Auth cannot be enabled without the Vimsir project URL and publishable/anon key.",
+          "Gateway invocation and off-chain listing metadata API are not implemented.",
+          "Remote anchor verify needs a reproducible build artifact; canonical program keypair is absent from repository."
+        ]
+      },
+      "last_session_summary": "next build succeeded cleanly (8/8 routes compiled and typed).",
+      "changes_made": [
+        "Created a documentation page with auth, wallet, contract, gateway, and demo integration flow.",
+        "Connected creator listing and escrow settlement helpers to the supplied Devnet program ID and IDL.",
+        "Updated home/header navigation and wallet visibility to match signed-in-only rules.",
+        "Updated project README, development plan, and colab handoff with accurate MVP boundaries."
+      ],
+      "file_module_map": [
+        {
+          "file": "app/src/app/globals.css",
+          "purpose": "Dark palette and refined shared design tokens",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/components/SiteHeader.tsx",
+          "purpose": "Public/authenticated nav and login-gated wallet button",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/components/WalletContextProvider.tsx",
+          "purpose": "Wallet adapter auto-connect behavior",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/app/page.tsx",
+          "purpose": "Landing page links and docs navigation",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/app/docs/page.tsx",
+          "purpose": "New integration documentation page",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/lib/program.ts",
+          "purpose": "Anchor IDL client and Devnet transactions",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/lib/types.ts",
+          "purpose": "Purchase transaction fields",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/components/VimsirProvider.tsx",
+          "purpose": "Auth-aware demo and on-chain flow state",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/app/agents/[id]/page.tsx",
+          "purpose": "Checkout transaction response UI",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/app/builder/page.tsx",
+          "purpose": "Async listing/claim operations",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/app/purchases/page.tsx",
+          "purpose": "Async approve/refund operations",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "README.md",
+          "purpose": "Setup, contract, demo limits, verification instructions",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "MVP phase and blocker status",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "colab.md",
+          "purpose": "Antigravity/Codex handoff record",
+          "last_modified": "2026-11-28"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Keep demo fallback explicit when Supabase project credentials are missing.",
+          "reason": "No connected Vimsir production Supabase credentials are present, and role metadata in user_metadata is not trusted authorization.",
+          "alternatives_considered": "Provision a new Supabase project, which is outside current configured service state."
+        },
+        {
+          "decision": "Do not commit a contract verification workflow that depends on an unavailable program keypair.",
+          "reason": "The program address keypair is excluded and not present, so successful verifiable build is not established.",
+          "alternatives_considered": "Add a GitHub workflow with a potentially unbuildable configuration."
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Supabase Auth production env vars are not configured in Vercel; fallback auth is local sandbox only.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Gateway invocation and metadata persistence are not live integrations.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Seeded marketplace listings remain demo records, and custom Devnet test USDC is not generally faucet-accessible.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "Contract source has not been reproducibly built and verified against deployed Devnet bytecode.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "Initial Next.js production build found an unknown-typed account field from legacy Anchor IDL.",
+          "context": "Type checking app/lib/program.ts with Anchor 0.29.",
+          "resolution": "Added explicit structural types for fetched config/listing/purchase account fields; rerunning build."
+        }
+      ],
+      "next_steps": [
+        "Finish the Next build; fix any remaining type or runtime errors.",
+        "Run endpoint tests and review git diff for correctness.",
+        "Push approved changes to main and verify the Vercel production deployment.",
+        "Configure the existing Vimsir Supabase project credentials, then exercise signup/login and gated wallet connect.",
+        "Complete gateway, listing metadata persistence, and funded buyer journey; obtain a safe reproducible contract build source; record demo video."
+      ],
+      "notes": "User asked to complete the MVP except the demo video and deferred Gemini key. Final verification/deployment status to be appended after checks."
+    },
+    {
+      "session_id": "session_006",
+      "timestamp": "2026-11-28T21:47:08Z",
+      "ai_agent": "Codex (GPT-6)",
+      "current_phase": "MVP integration and polish",
+      "progress": {
+        "completed": [
+          "Production Next.js build passed; all 9 routes compiled and typed.",
+          "Existing agent endpoint suite passed 3/3.",
+          "git diff --check passed.",
+          "Landing and checkout copy now accurately distinguishes demo records from valid Devnet listings and contract terms."
+        ],
+        "in_progress": [
+          "Commit and push the approved MVP changes to main.",
+          "Confirm Vercel production deployment and published routes."
+        ],
+        "blocked": [
+          "Production Supabase Auth depends on Vimsir project URL and public key configuration in Vercel.",
+          "Gateway invocation and listing metadata persistence are not implemented.",
+          "Anchor verify has not run: program-address keypair/reproducible build source is unavailable in repository.",
+          "Demo video remains for the user."
+        ]
+      },
+      "last_session_summary": "Applied requested design palette, docs page, login-gated wallet/navigation, and linked the app Anchor client to the Devnet escrow IDL/program.",
+      "changes_made": [
+        "Production build successful across landing, auth, builder, discovery, purchases, agent detail, API, and documentation routes.",
+        "All three existing demo endpoint tests passed.",
+        "Removed generated TypeScript build metadata from version control candidates.",
+        "Updated transaction handlers and checkout copy to reflect Devnet versus simulated demo behavior."
+      ],
+      "file_module_map": [
+        {
+          "file": "app/src/app/agents/[id]/page.tsx",
+          "purpose": "Accurate Devnet rental amounts/durations, trial window, and checkout labels",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/app/builder/page.tsx",
+          "purpose": "Await listing state changes and report chain failures",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "app/src/app/purchases/page.tsx",
+          "purpose": "Await refund and approval operations",
+          "last_modified": "2026-11-28"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Append this session status",
+          "last_modified": "2026-11-28"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Do not put the missing program keypair into CI or the repository.",
+          "reason": "Cannot claim source verification without a reproducible matching artifact; key material must remain protected.",
+          "alternatives_considered": "Unverified build workflow that would likely fail or require unsafe key handling."
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Current deploy has no Supabase Vimsir project public credentials, so auth runs as local sandbox in that environment.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Gateway and metadata APIs are incomplete; local demo purchases are not chain receipts.",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Devnet custom USDC is controlled by an unavailable mint authority and must be provisioned to buyers.",
+          "severity": "medium",
+          "status": "open"
+        },
+        {
+          "issue": "No source-verifiable Anchor build has been run against the deployed binary.",
+          "severity": "high",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "The initial build surfaced unknown fields in Anchor 0.29 legacy IDL and two un-awaited UI calls.",
+          "context": "Next production build and TypeScript check.",
+          "resolution": "Added explicit structural account types and awaited refund/listing update handlers; final build passed."
+        }
+      ],
+      "next_steps": [
+        "Push code and documentation to GitHub main.",
+        "Wait for Vercel production deployment and verify vimsir.vercel.app plus /docs.",
+        "Configure Supabase public URL/key in Vercel for real Supabase Auth.",
+        "Implement gateway access checks and metadata persistence; then run funded Devnet buyer journey.",
+        "Perform safe reproducible Anchor bytecode verification and publish demo video."
+      ],
+      "notes": "Next build exit 0. Endpoint tests 3/3 passed. No Anchor CLI was run locally. Gemini key intentionally deferred at user direction."
     }
   ]
 }

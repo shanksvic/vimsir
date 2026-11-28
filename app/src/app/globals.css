@@ -1,28 +1,38 @@
 @import "tailwindcss";
 
 :root,
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f6f6f3; --surface: #ffffff; --surface-2: #f0f0ec; --code-bg: #17171c;
-  --border: #e6e5df; --border-strong: #d7d5cc; --text: #19191d; --text-2: #6b6b72; --text-3: #9999a0;
-  --accent: #7057e8; --accent-hover: #5d45d0; --accent-ink: #ffffff; --accent-bg: #eeebff; --accent-ink-dark: #4935af;
-  --verified: #17845e; --identity: #2563eb; --agent-verified: #7057e8; --agent-verified-bg: #eeebff;
-  --danger: #d74747; --danger-bg: #fff0ee; --warn: #b46b19; --warn-bg: #fff5df;
-  --shadow-sm: 0 2px 8px rgb(25 25 29 / 4%); --shadow-md: 0 18px 48px rgb(25 25 29 / 9%);
-}
+[data-theme="light"],
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101014; --surface: #17171d; --surface-2: #202027; --code-bg: #111115;
-  --border: #292930; --border-strong: #3a3a44; --text: #f4f3f6; --text-2: #aaa8b2; --text-3: #777580;
-  --accent: #7259dc; --accent-hover: #6248ce; --accent-ink: #ffffff; --accent-bg: rgb(165 148 255 / 15%); --accent-ink-dark: #c9beff;
-  --verified: #6ed5ad; --identity: #7eb6ff; --agent-verified: #c9beff; --agent-verified-bg: rgb(165 148 255 / 16%);
-  --danger: #ff8585; --danger-bg: rgb(255 91 91 / 12%); --warn: #f2c37d; --warn-bg: rgb(242 195 125 / 12%);
-  --shadow-sm: 0 2px 10px rgb(0 0 0 / 14%); --shadow-md: 0 18px 52px rgb(0 0 0 / 38%);
+  --bg: #0b0b0b;
+  --surface: #171615;
+  --surface-2: #363336;
+  --code-bg: #111111;
+  --border: #363336;
+  --border-strong: #525254;
+  --text: #f2efed;
+  --text-2: #aea7a3;
+  --text-3: #959595;
+  --accent: #795238;
+  --accent-hover: #8c6145;
+  --accent-ink: #ffffff;
+  --accent-bg: rgb(121 82 56 / 20%);
+  --accent-ink-dark: #d7b49c;
+  --verified: #aea7a3;
+  --identity: #aea7a3;
+  --agent-verified: #d7b49c;
+  --agent-verified-bg: rgb(121 82 56 / 20%);
+  --danger: #ef9a8c;
+  --danger-bg: rgb(239 154 140 / 12%);
+  --warn: #d6ad7e;
+  --warn-bg: rgb(214 173 126 / 12%);
+  --shadow-sm: 0 2px 12px rgb(0 0 0 / 22%);
+  --shadow-md: 0 18px 52px rgb(0 0 0 / 48%);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
-  background: radial-gradient(ellipse at 50% -28rem, color-mix(in srgb, var(--accent) 12%, transparent), transparent 62%), var(--bg);
+  background: var(--bg);
   color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased; overflow-x: hidden; letter-spacing: -.012em;
 }
@@ -46,8 +56,7 @@ header.sticky { height: 68px; border-color: color-mix(in srgb, var(--border) 78%
 header.sticky > div { max-width: 1360px; }
 header.sticky nav a { font-size: 13px; }
 header.sticky nav a:hover { color: var(--accent); }
-header.sticky a[href="/"] > span:first-child { width: 32px; height: 32px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 5px 16px color-mix(in srgb, var(--accent) 28%, transparent); }
-header.sticky a[href="/"] > span:last-child { font-size: 19px; font-weight: 650; letter-spacing: -.055em; }
+header.sticky .vimsir-wordmark { font-size: 20px; font-weight: 650; letter-spacing: -.055em; }
 .wallet-adapter-button { height: 36px !important; padding: 0 14px !important; border-radius: 10px !important; font-size: 12.5px !important; font-weight: 650 !important; background: var(--accent) !important; color: var(--accent-ink) !important; box-shadow: 0 5px 16px color-mix(in srgb, var(--accent) 22%, transparent) !important; }
 .wallet-adapter-button:hover { background: var(--accent-hover) !important; }
 main > div { max-width: 1320px; }
@@ -55,5 +64,5 @@ main h1, main h2, main h3 { letter-spacing: -.045em; }
 main h1 { text-wrap: balance; }
 main p { text-wrap: pretty; }
 footer { background: color-mix(in srgb, var(--surface) 76%, var(--bg)) !important; }
-@media (max-width: 767px) { header.sticky { height: 60px; } header.sticky a[href="/"] > span:last-child { font-size: 17px; } .vimsir-card { border-radius: 15px; } }
+@media (max-width: 767px) { header.sticky { height: 60px; } header.sticky .vimsir-wordmark { font-size: 18px; } .vimsir-card { border-radius: 15px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }

@@ -294,9 +294,9 @@ export default function PurchasesPage() {
                       <button
                         type="button"
                         disabled={!refundAllowed}
-                        onClick={() => {
-                          const res = refundPurchase(p.id);
-                          showToast(res.ok ? `Refunded ${p.amountUsdc} USDC in full.` : res.error || "Refund failed");
+                        onClick={async () => {
+                          const res = await refundPurchase(p.id);
+                          showToast(res.ok ? `Refund confirmed for ${p.amountUsdc} USDC.` : res.error || "Refund failed");
                         }}
                         className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium disabled:opacity-40"
                         title={
@@ -447,13 +447,9 @@ export default function PurchasesPage() {
                     ) : canRefund(invokeTarget) ? (
                       <button
                         type="button"
-                        onClick={() => {
-                          const res = refundPurchase(invokeTarget.id);
-                          showToast(
-                            res.ok
-                              ? `Refunded ${invokeTarget.amountUsdc} USDC in full.`
-                              : res.error || "Refund failed"
-                          );
+                        onClick={async () => {
+                          const res = await refundPurchase(invokeTarget.id);
+                          showToast(res.ok ? `Refund confirmed for ${invokeTarget.amountUsdc} USDC.` : res.error || "Refund failed");
                           if (res.ok) setInvokeTarget(null);
                         }}
                         className="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-[var(--danger)] text-white text-xs font-semibold"
@@ -521,10 +517,11 @@ export default function PurchasesPage() {
 
             <button
               type="button"
-              onClick={() => {
-                approvePurchase(approveTarget.id, rating, reviewText);
+              onClick={async () => {
+                const res = await approvePurchase(approveTarget.id, rating, reviewText);
+                if (!res.ok) { showToast(res.error || "Approval failed."); return; }
                 setApproveTarget(null);
-                showToast(`Approved (${rating}★)! Payment released to builder.`);
+                showToast("Escrow approval confirmed.");
               }}
               className="w-full py-2.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
             >

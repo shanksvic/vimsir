@@ -35,7 +35,9 @@ export default function AgentDetailPage() {
     );
   }
 
-  const rentTotal = agent.rentPriceUsdc * selectedDays;
+  const isOnChainListing = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(agent.onchainPubkey);
+  const rentTotal = agent.rentPriceUsdc * (isOnChainListing ? 1 : selectedDays);
+  const rentalOptions = isOnChainListing ? [agent.rentDays] : [1, 7, 30];
   const rating = agent.ratingCount > 0 ? `${(agent.ratingSum / agent.ratingCount).toFixed(1)}★` : "New";
   const existingPurchase = activeWalletAddress
     ? purchases.find(
@@ -43,15 +45,17 @@ export default function AgentDetailPage() {
       )
     : undefined;
 
-  const handleConfirmCheckout = () => {
+  const handleConfirmCheckout = async () => {
     if (!checkoutKind) return;
-    const res = purchaseAgent(agent, checkoutKind, selectedDays);
+    const res = await purchaseAgent(agent, checkoutKind, selectedDays);
     if (!res.ok) {
       showToast(res.error || "Purchase failed.");
       return;
     }
     setCheckoutKind(null);
-    showToast(`Demo checkout complete for ${agent.name}. No payment was sent.`);
+    showToast(res.purchase?.txSignature?.startsWith("demoTx")
+      ? `Demo checkout complete for ${agent.name}. No payment was sent.`
+      : `Transaction confirmed on Solana Devnet.`);
     router.push("/purchases");
   };
 
@@ -86,7 +90,7 @@ export default function AgentDetailPage() {
               rel="noreferrer"
               className="text-[var(--identity)] hover:underline no-underline"
             >
-              Sample listing · Devnet design
+              {isOnChainListing ? "View live Devnet listing" : "Sample listing · Devnet design"}
             </a>
           </div>
         </div>
@@ -187,8 +191,8 @@ export default function AgentDetailPage() {
 
           <div className="vimsir-card p-5">
             <div className="font-mono-tech text-[11px] uppercase text-[var(--text-2)]">Rent a time pass</div>
-            <div className="grid grid-cols-3 gap-2 my-3">
-              {[1, 7, 30].map((d) => (
+            <div className={`grid gap-2 my-3 ${rentalOptions.length === 1 ? "grid-cols-1" : "grid-cols-3"}`}>
+              {rentalOptions.map((d) => (
                 <button
                   key={d}
                   type="button"
@@ -205,7 +209,7 @@ export default function AgentDetailPage() {
             </div>
 
             <div className="flex justify-between items-baseline mb-3.5">
-              <span className="text-sm text-[var(--text-2)]">Simulated deposit</span>
+              <span className="text-sm text-[var(--text-2)]">{isOnChainListing ? "Escrow deposit" : "Demo checkout total"}</span>
               <strong className="font-mono-tech text-[22px]">
                 {agent.rentPriceUsdc > 0 ? `${rentTotal} USDC` : "Disabled"}
               </strong>
@@ -250,7 +254,9 @@ export default function AgentDetailPage() {
               Endpoint safety
             </div>
             <p className="text-[13px] text-[var(--text-2)] m-0">
-              In the live marketplace, builder endpoints will stay server-side and be checked by the gateway. This preview does not call this agent endpoint.
+              {isOnChainListing
+                ? "This listing uses the Devnet escrow program. Agent invocation through an access-checking gateway is still being integrated."
+                : "Sample agents use the interactive demo flow. Agent invocation through an access-checking gateway is still being integrated."}
             </p>
           </div>
         </div>
@@ -268,7 +274,7 @@ export default function AgentDetailPage() {
             >
               ✕
             </button>
-            <h2 className="text-lg sm:text-xl font-semibold m-0 mb-1.5 pr-10">Confirm {checkoutKind} demo checkout</h2>
+            <h2 className="text-lg sm:text-xl font-semibold m-0 mb-1.5 pr-10">Confirm {checkoutKind} {isOnChainListing ? "Devnet transaction" : "demo checkout"}</h2>
             <p className="text-[13px] text-[var(--text-2)] m-0 mb-4 break-words">
               {currentAccount
                 ? `${currentAccount.name} · Balance: ${currentAccount.usdcBalance.toFixed(2)} USDC`
@@ -291,14 +297,14 @@ export default function AgentDetailPage() {
                 </strong>
               </div>
               <div className="flex justify-between gap-2">
-                <span>Simulated checkout total</span>
+                <span>{isOnChainListing ? "Escrow amount" : "Demo checkout total"}</span>
                 <strong className="font-mono-tech">
                   {checkoutKind === "Rental" ? rentTotal : agent.buyPriceUsdc} USDC
                 </strong>
               </div>
               <div className="flex flex-wrap justify-between gap-2 text-xs text-[var(--text-2)] pt-1 border-t border-[var(--border)]">
                 <span>Trial window · Platform fee</span>
-                <span className="font-mono-tech">2m demo (24h prod) · 5%</span>
+                <span className="font-mono-tech">{isOnChainListing ? "2 sec Devnet · 5%" : "2 min demo · 5%"}</span>
               </div>
             </div>
 

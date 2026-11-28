@@ -1,7 +1,7 @@
 # DEV_PLAN.md — Vimsir
 
 ## Current Phase
-**Phase 2 — Frontend app core (complete in demo/adapter mode)** (Sat 28 Nov). Teammates are building Anchor program + backend API routes; frontend is live on Next.js (`app/`) with typed adapters ready to plug in.
+**MVP integration and polish (in progress)** (Sat 28 Nov). The Devnet Anchor program and IDL are linked in the Next.js client; the public marketplace, auth UI, wallet gating, and documentation route are present. The gateway, production Supabase configuration, metadata persistence, Gemini key, and demo video remain outstanding.
 
 ## Timeline (hackathon: 27–29 Nov 2026)
 | Phase | When | Outcome |
@@ -58,7 +58,10 @@ If a phase runs late, cut STRETCH and Should-have items from `PRD.md`. Never cut
 - [ ] Deploy app (Vercel) with env vars
 
 ## In Progress
-- Waiting on teammates' Anchor IDL, Devnet Program ID, Supabase project, and Next.js backend API routes (`/api/listings`, `/api/agents/[id]/invoke`) to switch adapters from demo fallback to live devnet.
+- Configure Vimsir Supabase credentials in Vercel so email/password auth is live in production.
+- Implement and secure `/api/agents/[id]/invoke`, connect listing metadata persistence, and mark first successful usage on chain.
+- Complete a funded Devnet end-to-end buyer journey; showcase entries remain local demo data.
+- Record and publish the under-3-minute demo video.
 
 ## Done
 - [x] PRD, ARCHITECTURE, DEV_PLAN written for the sale + rent model
