@@ -36,7 +36,7 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
-  const [sandboxOpen, setSandboxOpen] = useState(false);
+  const [sandboxOpen, setSandboxOpen] = useState(true);
 
   const totalDeals = agents.reduce((s, a) => s + a.rentalsCount + a.licensesCount, 0);
 

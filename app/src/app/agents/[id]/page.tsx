@@ -10,7 +10,7 @@ import type { PurchaseKind } from "../../../../lib/types";
 export default function AgentDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { agents, authUser, currentAccount, activeWalletAddress, purchaseAgent, showToast } = useVimsir();
+  const { agents, purchases, authUser, currentAccount, activeWalletAddress, hasAccess, switchAccount, purchaseAgent, showToast } = useVimsir();
 
   const agent = agents.find((a) => a.id === params.id);
   const [selectedDays, setSelectedDays] = useState(agent?.rentDays || 7);
@@ -37,6 +37,11 @@ export default function AgentDetailPage() {
 
   const rentTotal = agent.rentPriceUsdc * selectedDays;
   const rating = agent.ratingCount > 0 ? `${(agent.ratingSum / agent.ratingCount).toFixed(1)}★` : "New";
+  const existingPurchase = activeWalletAddress
+    ? purchases.find(
+        (p) => p.listingId === agent.id && p.buyerWallet === activeWalletAddress && hasAccess(p)
+      )
+    : undefined;
 
   const handleConfirmCheckout = () => {
     if (!checkoutKind) return;
@@ -167,6 +172,25 @@ export default function AgentDetailPage() {
 
         {/* Checkout Sidebar */}
         <div className="flex flex-col gap-4">
+          {existingPurchase && (
+            <div className="vimsir-card p-4 border-[var(--accent)]/40 bg-[var(--accent-bg)]/40 flex items-center justify-between gap-3">
+              <div>
+                <div className="font-mono-tech text-[11px] uppercase text-[var(--accent-ink-dark)] font-bold">
+                  Active {existingPurchase.kind} · {existingPurchase.status}
+                </div>
+                <div className="text-xs text-[var(--text-2)] mt-0.5">
+                  Ready to invoke via gateway.
+                </div>
+              </div>
+              <Link
+                href="/purchases"
+                className="px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold no-underline shrink-0"
+              >
+                Use now →
+              </Link>
+            </div>
+          )}
+
           <div className="vimsir-card p-5">
             <div className="font-mono-tech text-[11px] uppercase text-[var(--text-2)]">Rent a time pass</div>
             <div className="grid grid-cols-3 gap-2 my-3">
@@ -278,24 +302,58 @@ export default function AgentDetailPage() {
                   {checkoutKind === "Rental" ? rentTotal : agent.buyPriceUsdc} USDC
                 </strong>
               </div>
+              <div className="flex justify-between text-xs text-[var(--text-2)] pt-1 border-t border-[var(--border)]">
+                <span>Trial window · Platform fee</span>
+                <span className="font-mono-tech">2m demo (24h prod) · 5%</span>
+              </div>
             </div>
 
-            <div className="flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setCheckoutKind(null)}
-                className="px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmCheckout}
-                className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
-              >
-                Sign purchase tx →
-              </button>
-            </div>
+            {!authUser && !activeWalletAddress ? (
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setCheckoutKind(null)}
+                  className="px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/auth"
+                    className="px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-medium no-underline text-[var(--text)]"
+                  >
+                    Sign in
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchAccount("acc_maya");
+                      showToast("Activated Demo Buyer wallet (250 USDC)");
+                    }}
+                    className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
+                  >
+                    Use Demo Buyer (250 USDC) →
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setCheckoutKind(null)}
+                  className="px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmCheckout}
+                  className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
+                >
+                  Sign purchase tx →
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

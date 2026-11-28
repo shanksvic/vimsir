@@ -11,6 +11,7 @@ export default function BuilderPage() {
     authUser,
     activeWalletAddress,
     canClaim,
+    switchAccount,
     createListing,
     toggleListingActive,
     claimAfterWindow,
@@ -73,18 +74,30 @@ export default function BuilderPage() {
             Publish an agent on-chain, manage pricing &amp; status, and claim expired-window payouts.
           </p>
         </div>
-        <div className="font-mono-tech text-xs text-[var(--text-2)]">
+        <div className="font-mono-tech text-xs text-[var(--text-2)] flex flex-wrap items-center gap-2">
           {authUser ? (
             <span>
               Publishing as <strong>{authUser.name}</strong> ({authUser.role})
             </span>
           ) : (
-            <Link
-              href="/auth"
-              className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white font-semibold no-underline"
-            >
-              Sign in to publish →
-            </Link>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  switchAccount("acc_tunde");
+                  showToast("Loaded Demo Builder (Tunde Labs)");
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-semibold"
+              >
+                Try Demo Builder →
+              </button>
+              <Link
+                href="/auth"
+                className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] font-medium no-underline"
+              >
+                Sign in
+              </Link>
+            </>
           )}
         </div>
       </div>
@@ -111,11 +124,30 @@ export default function BuilderPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.95fr] gap-6 items-start">
         <form onSubmit={handlePublish} className="vimsir-card p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-semibold m-0">Create a new listing</h3>
-            <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
-              create_listing
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setName("CodeReview Pro");
+                  setCategory("Dev Tools");
+                  setDescription("Reviews Solana Anchor pull requests for signer checks, arithmetic safety, and PDA constraints.");
+                  setEndpointUrl("https://agent.builder.dev/codereview");
+                  setInputHint('{"repo":"vimsir","pr":42}');
+                  setRentPrice("8");
+                  setRentDays("7");
+                  setBuyPrice("95");
+                  showToast("Filled sample agent details.");
+                }}
+                className="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)] hover:text-[var(--text)]"
+              >
+                Fill sample
+              </button>
+              <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
+                create_listing
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -243,9 +275,21 @@ export default function BuilderPage() {
           <div className="vimsir-card p-5">
             <h3 className="text-[15px] font-semibold m-0 mb-3">Your listings</h3>
             {myListings.length === 0 ? (
-              <p className="text-[13px] text-[var(--text-2)] m-0">
-                No listings under this account yet. Sign in as a Builder or connect your Phantom wallet and publish your first agent on the left.
-              </p>
+              <div className="flex flex-col gap-2.5">
+                <p className="text-[13px] text-[var(--text-2)] m-0">
+                  No listings under this account yet. Publish your first agent on the left or load the demo builder studio.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchAccount("acc_tunde");
+                    showToast("Loaded Tunde Labs demo listings");
+                  }}
+                  className="self-start px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium hover:bg-[var(--surface-2)]"
+                >
+                  Load Tunde Labs listings
+                </button>
+              </div>
             ) : (
               <div className="divide-y divide-[var(--border)]">
                 {myListings.map((a) => (

@@ -19,6 +19,7 @@ export default function PurchasesPage() {
     hasAccess,
     isTrialOpen,
     canRefund,
+    switchAccount,
     advanceSimClock,
     markPurchaseUsed,
     markPurchaseFailed,
@@ -48,12 +49,24 @@ export default function PurchasesPage() {
               Sign in with your Vimsir account or connect your Phantom wallet on Solana Devnet to manage rentals, licenses, and escrow settlements.
             </p>
           </div>
-          <Link
-            href="/auth"
-            className="px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-semibold no-underline"
-          >
-            Sign in →
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                switchAccount("acc_maya");
+                showToast("Loaded Demo Buyer purchases (250 USDC)");
+              }}
+              className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
+            >
+              Launch Demo Buyer →
+            </button>
+            <Link
+              href="/auth"
+              className="px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] text-sm font-medium no-underline"
+            >
+              Sign in
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -372,15 +385,70 @@ export default function PurchasesPage() {
             )}
 
             {invokeOutput && (
-              <pre
-                className={`mt-3 rounded-xl p-3 font-mono-tech text-xs whitespace-pre-wrap max-h-56 overflow-y-auto border ${
-                  invokeOutput.ok
-                    ? "bg-[var(--surface-2)] border-[var(--border)] text-[var(--text)]"
-                    : "bg-[var(--danger-bg)] border-[var(--danger)]/40 text-[var(--danger)]"
-                }`}
-              >
-                {invokeOutput.text}
-              </pre>
+              <div className="mt-3">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="font-mono-tech text-[11px] text-[var(--text-2)]">
+                    {invokeOutput.ok ? "GATEWAY RESPONSE (200 OK)" : "GATEWAY ERROR"}
+                  </span>
+                  {invokeOutput.ok && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(invokeOutput.text);
+                        showToast("Copied response JSON.");
+                      }}
+                      className="font-mono-tech text-[11px] px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-2)] hover:text-[var(--text)]"
+                    >
+                      Copy JSON
+                    </button>
+                  )}
+                </div>
+                <pre
+                  className={`rounded-xl p-3 font-mono-tech text-xs whitespace-pre-wrap max-h-56 overflow-y-auto border ${
+                    invokeOutput.ok
+                      ? "bg-[var(--surface-2)] border-[var(--border)] text-[var(--text)]"
+                      : "bg-[var(--danger-bg)] border-[var(--danger)]/40 text-[var(--danger)]"
+                  }`}
+                >
+                  {invokeOutput.text}
+                </pre>
+
+                {invokeTarget.status === "Escrowed" && (
+                  <div className="mt-3 flex flex-wrap justify-end gap-2">
+                    {invokeOutput.ok ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = invokeTarget;
+                          setInvokeTarget(null);
+                          setApproveTarget(target);
+                          setRating(5);
+                          setReviewText("");
+                        }}
+                        className="px-3.5 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold"
+                      >
+                        Approve &amp; release payout →
+                      </button>
+                    ) : canRefund(invokeTarget) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = refundPurchase(invokeTarget.id);
+                          showToast(
+                            res.ok
+                              ? `Refunded ${invokeTarget.amountUsdc} USDC in full.`
+                              : res.error || "Refund failed"
+                          );
+                          if (res.ok) setInvokeTarget(null);
+                        }}
+                        className="px-3.5 py-2 rounded-lg bg-[var(--danger)] text-white text-xs font-semibold"
+                      >
+                        Claim 100% refund ({invokeTarget.amountUsdc} USDC) →
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
