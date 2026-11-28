@@ -98,8 +98,8 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-[calc(100vh-56px)] grid grid-cols-1 lg:grid-cols-2">
-      {/* Left Light Form Panel */}
-      <div className="bg-[var(--bg)] px-6 py-10 flex items-center justify-center">
+      {/* Left Form Panel */}
+      <div className="bg-[var(--bg)] px-4 sm:px-6 py-8 sm:py-10 flex items-center justify-center min-w-0">
         <div className="w-full max-w-[420px]">
           <Link
             href="/discover"
@@ -430,21 +430,17 @@ export default function AuthPage() {
       </div>
 
       {/* Right Dark Streaming Panel */}
-      <div className="relative bg-[#0a0a0a] text-[#fafafa] px-8 py-12 flex items-center justify-center overflow-hidden">
+      <div className="relative bg-[#0f0f12] text-[#fafafa] border-t lg:border-t-0 lg:border-l border-[var(--border)] px-5 sm:px-8 py-10 sm:py-12 flex items-center justify-center overflow-hidden min-w-0">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage:
-              "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
+              "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
             backgroundSize: "40px 40px"
           }}
         />
         <div className="relative z-10 max-w-[460px] w-full">
-          <div className="inline-flex items-center gap-2 font-mono-tech text-xs bg-[#18181b] border border-[#27272a] text-[#e4e4e7] rounded-full px-3 py-1 mb-4">
-            <span className="w-2 h-2 rounded-full bg-[#10b981]" />
-            <span>LIVE · DEVNET ESCROW</span>
-          </div>
-          <h2 className="text-[28px] leading-[1.15] font-semibold tracking-tight m-0 mb-3.5">
+          <h2 className="text-2xl sm:text-[28px] leading-[1.15] font-semibold tracking-tight m-0 mb-3.5">
             Rent AI agents or monetize your own endpoints.
           </h2>
           <ul className="pl-4 m-0 mb-5 text-[#a1a1aa] text-[13.5px] flex flex-col gap-2">

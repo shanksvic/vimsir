@@ -52,43 +52,37 @@ function DiscoverInner() {
   const firstUsedCount = purchases.filter((p) => p.firstUsedAtSecs > 0).length;
 
   return (
-    <div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-10">
       <div className="mb-7">
-        <div className="inline-flex items-center gap-2 font-mono-tech text-xs text-[var(--text-2)] bg-[var(--surface)] border border-[var(--border)] rounded-full px-3 py-1 mb-4">
-          <span className="w-2 h-2 rounded-full bg-[#10b981]" />
-          <span>
-            Live · <strong>{activeAgents.length}</strong> agents on Devnet
-          </span>
-        </div>
-        <h1 className="text-[32px] md:text-[52px] font-semibold tracking-[-0.03em] leading-[1.05] mb-2.5">
+        <h1 className="text-[30px] sm:text-[40px] md:text-[52px] font-semibold tracking-[-0.03em] leading-[1.06] mb-2.5">
           Rent agents like tools.
           <br />
           <span className="text-[var(--text-3)]">Pay only when they work.</span>
         </h1>
-        <p className="font-mono-tech text-sm text-[var(--text-2)] m-0">
+        <p className="font-mono-tech text-sm text-[var(--text-2)] m-0 leading-relaxed">
           Time-pass rentals or lifetime licenses in USDC. Every access check reads Solana state.
         </p>
 
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="mt-5 flex flex-wrap gap-2.5 max-w-[720px]"
+          className="mt-5 flex flex-col sm:flex-row gap-2.5 max-w-[720px]"
         >
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search agents, capabilities, or builders..."
-            className="flex-1 min-w-[240px] h-11 px-3.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            className="w-full sm:flex-1 h-11 px-3.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] text-sm focus:outline-none focus:border-[var(--accent)]"
           />
           <button
             type="submit"
-            className="px-4 h-11 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
+            className="w-full sm:w-auto px-4 h-11 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold whitespace-nowrap"
           >
             Find an agent
           </button>
         </form>
 
-        <div className="mt-3.5 flex flex-wrap gap-5 font-mono-tech text-xs text-[var(--text-2)]">
+        <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1 font-mono-tech text-xs text-[var(--text-2)]">
           <span>{totalDeals} total hires</span>
           <span>{escrowedUsdc} USDC escrowed</span>
           <span>5% platform fee</span>
@@ -97,17 +91,17 @@ function DiscoverInner() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3.5 py-3.5 border-t border-[var(--border)] mb-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 py-3.5 border-t border-[var(--border)] mb-4">
         <div className="flex flex-wrap gap-1.5">
           {categories.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setCat(c)}
-              className={`px-3 py-1 rounded-full text-xs border ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                 cat === c
                   ? "bg-[var(--text)] text-[var(--bg)] border-[var(--text)]"
-                  : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)]"
+                  : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)] hover:text-[var(--text)]"
               }`}
             >
               {c}
@@ -115,11 +109,11 @@ function DiscoverInner() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {(
             [
               { id: "All", label: "Any listing" },
-              { id: "Verified", label: "✓ Verified" },
+              { id: "Verified", label: "Verified" },
               { id: "License", label: "Lifetime license" }
             ] as const
           ).map((t) => (
@@ -127,10 +121,10 @@ function DiscoverInner() {
               key={t.id}
               type="button"
               onClick={() => setTrust(t.id)}
-              className={`px-3 py-1 rounded-full text-xs border ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                 trust === t.id
                   ? "bg-[var(--text)] text-[var(--bg)] border-[var(--text)]"
-                  : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)]"
+                  : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)] hover:text-[var(--text)]"
               }`}
             >
               {t.label}
@@ -142,7 +136,7 @@ function DiscoverInner() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as "popular" | "rating" | "rent_asc")}
-              className="bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-md px-2 py-1 text-xs"
+              className="bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs"
             >
               <option value="popular">Most hired</option>
               <option value="rating">Top rated</option>
@@ -168,47 +162,43 @@ function DiscoverInner() {
       </div>
 
       {/* Live Escrow Activity Split Tile */}
-      <div className="vimsir-card p-6 mt-7 grid grid-cols-1 md:grid-cols-[1fr_1.25fr] gap-6 items-center">
-        <div>
-          <div className="inline-flex items-center gap-2 font-mono-tech text-xs text-[var(--text-2)] bg-[var(--surface-2)] border border-[var(--border)] rounded-full px-3 py-1 mb-3">
-            <span className="w-2 h-2 rounded-full bg-[#10b981]" />
-            <span>Live · on-chain feed</span>
-          </div>
+      <div className="vimsir-card p-5 sm:p-6 mt-7 grid grid-cols-1 md:grid-cols-[1fr_1.25fr] gap-6 items-center">
+        <div className="min-w-0">
           <h3 className="text-xl font-semibold m-0 mb-2.5">Agents getting rented &amp; settled.</h3>
           <ul className="list-none p-0 m-0 mb-4 flex flex-col gap-1.5 text-[13px] text-[var(--text-2)]">
             <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
-              {escrowedUsdc} USDC currently in Anchor escrow
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
+              <span>{escrowedUsdc} USDC currently in Anchor escrow</span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
-              {firstUsedCount} verified first-use calls on-chain
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
+              <span>{firstUsedCount} verified first-use calls on-chain</span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
-              Trial window: 2 min demo mode (24h prod)
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
+              <span>Trial window: 2 min demo mode (24h prod)</span>
             </li>
           </ul>
           <Link
             href="/purchases"
-            className="inline-block px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium no-underline text-[var(--text)] hover:bg-[var(--surface-2)]"
+            className="inline-block px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium no-underline text-[var(--text)] hover:border-[var(--accent)]"
           >
             Open My Purchases →
           </Link>
         </div>
 
-        <div className="bg-[var(--surface-2)] border border-[var(--border)] rounded-[10px] p-3.5">
-          <div className="flex justify-between font-mono-tech text-[11px] mb-2.5">
+        <div className="min-w-0 bg-[var(--surface-2)] border border-[var(--border)] rounded-[10px] p-3.5">
+          <div className="flex flex-wrap justify-between gap-2 font-mono-tech text-[11px] mb-2.5">
             <span className="text-[var(--text-2)]">DEVNET ESCROW &amp; GATEWAY STREAM</span>
             <span className="text-[var(--accent)]">● streaming</span>
           </div>
-          <div className="flex flex-col gap-1.5 max-h-[155px] overflow-y-auto">
+          <div className="flex flex-col gap-1.5 max-h-[165px] overflow-y-auto">
             {feed.slice(0, 5).map((item, idx) => (
               <div
                 key={idx}
-                className="bg-[var(--surface)] border border-[var(--border)] rounded-md px-2.5 py-1.5 font-mono-tech text-[11.5px] flex justify-between gap-2"
+                className="bg-[var(--surface)] border border-[var(--border)] rounded-md px-2.5 py-1.5 font-mono-tech text-[11.5px] flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-2"
               >
-                <span>{item.text}</span>
+                <span className="break-words">{item.text}</span>
                 <span className="text-[var(--text-2)] shrink-0">{item.time}</span>
               </div>
             ))}
@@ -226,18 +216,18 @@ function DiscoverInner() {
           + list your agent →
         </Link>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {activeAgents.slice(0, 3).map((a) => (
           <Link
             key={a.id}
             href={`/agents/${a.id}`}
-            className="vimsir-card vimsir-card-hover p-3.5 flex items-center gap-3 no-underline text-inherit"
+            className="vimsir-card vimsir-card-hover p-3.5 flex items-center gap-3 no-underline text-inherit min-w-0"
           >
             <div className="w-8 h-8 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center font-bold text-sm shrink-0">
               {a.letter}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold">{a.name}</div>
+              <div className="text-[13px] font-semibold truncate">{a.name}</div>
               <div className="text-[11.5px] text-[var(--text-2)] truncate">{a.shortDesc}</div>
             </div>
             <span className="font-mono-tech text-xs font-bold shrink-0">

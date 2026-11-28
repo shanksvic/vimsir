@@ -66,10 +66,10 @@ export default function BuilderPage() {
   };
 
   return (
-    <div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-10">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight m-0 mb-1">Builder Studio</h1>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight m-0 mb-1">Builder Studio</h1>
           <p className="font-mono-tech text-sm text-[var(--text-2)] m-0">
             Publish an agent on-chain, manage pricing &amp; status, and claim expired-window payouts.
           </p>
@@ -103,51 +103,46 @@ export default function BuilderPage() {
       </div>
 
       {/* KPI Strip */}
-      <div className="vimsir-card rounded-2xl grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[var(--border)] mb-7">
-        <div className="p-5">
-          <div className="font-mono-tech text-2xl font-bold">{myListings.length}</div>
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--border)] grid grid-cols-2 md:grid-cols-4 gap-px overflow-hidden mb-7">
+        <div className="bg-[var(--surface)] p-4 sm:p-5">
+          <div className="font-mono-tech text-xl sm:text-2xl font-bold">{myListings.length}</div>
           <div className="text-xs text-[var(--text-2)] mt-0.5">your listings</div>
         </div>
-        <div className="p-5">
-          <div className="font-mono-tech text-2xl font-bold">{totalRentals}</div>
+        <div className="bg-[var(--surface)] p-4 sm:p-5">
+          <div className="font-mono-tech text-xl sm:text-2xl font-bold">{totalRentals}</div>
           <div className="text-xs text-[var(--text-2)] mt-0.5">rentals sold</div>
         </div>
-        <div className="p-5">
-          <div className="font-mono-tech text-2xl font-bold">{totalLicenses}</div>
+        <div className="bg-[var(--surface)] p-4 sm:p-5">
+          <div className="font-mono-tech text-xl sm:text-2xl font-bold">{totalLicenses}</div>
           <div className="text-xs text-[var(--text-2)] mt-0.5">licenses sold</div>
         </div>
-        <div className="p-5">
-          <div className="font-mono-tech text-2xl font-bold">{totalEarned.toFixed(2)} USDC</div>
+        <div className="bg-[var(--surface)] p-4 sm:p-5">
+          <div className="font-mono-tech text-xl sm:text-2xl font-bold">{totalEarned.toFixed(2)} USDC</div>
           <div className="text-xs text-[var(--text-2)] mt-0.5">net earned</div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.95fr] gap-6 items-start">
-        <form onSubmit={handlePublish} className="vimsir-card p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-2">
+        <form onSubmit={handlePublish} className="vimsir-card p-5 sm:p-6 flex flex-col gap-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-semibold m-0">Create a new listing</h3>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setName("CodeReview Pro");
-                  setCategory("Dev Tools");
-                  setDescription("Reviews Solana Anchor pull requests for signer checks, arithmetic safety, and PDA constraints.");
-                  setEndpointUrl("https://agent.builder.dev/codereview");
-                  setInputHint('{"repo":"vimsir","pr":42}');
-                  setRentPrice("8");
-                  setRentDays("7");
-                  setBuyPrice("95");
-                  showToast("Filled sample agent details.");
-                }}
-                className="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)] hover:text-[var(--text)]"
-              >
-                Fill sample
-              </button>
-              <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
-                create_listing
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setName("CodeReview Pro");
+                setCategory("Dev Tools");
+                setDescription("Reviews Solana Anchor pull requests for signer checks, arithmetic safety, and PDA constraints.");
+                setEndpointUrl("https://agent.builder.dev/codereview");
+                setInputHint('{"repo":"vimsir","pr":42}');
+                setRentPrice("8");
+                setRentDays("7");
+                setBuyPrice("95");
+                showToast("Filled sample agent details.");
+              }}
+              className="font-mono-tech text-xs px-2.5 py-1 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)] hover:text-[var(--text)]"
+            >
+              Fill sample
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -197,10 +192,7 @@ export default function BuilderPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-[var(--text-2)]">
-                Private Endpoint URL{" "}
-                <span className="font-mono-tech text-[10.5px] px-1.5 py-0.5 rounded bg-[var(--warn-bg)] text-[var(--warn)]">
-                  listing_secrets
-                </span>
+                Private Endpoint URL (server-only)
               </label>
               <input
                 type="url"
@@ -261,7 +253,7 @@ export default function BuilderPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold disabled:opacity-50"
             >
               {submitting ? "Publishing..." : "Sign & publish listing →"}
             </button>
@@ -271,13 +263,13 @@ export default function BuilderPage() {
           </div>
         </form>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-w-0">
           <div className="vimsir-card p-5">
             <h3 className="text-[15px] font-semibold m-0 mb-3">Your listings</h3>
             {myListings.length === 0 ? (
               <div className="flex flex-col gap-2.5">
                 <p className="text-[13px] text-[var(--text-2)] m-0">
-                  No listings under this account yet. Publish your first agent on the left or load the demo builder studio.
+                  No listings under this account yet. Publish your first agent or load the demo builder studio.
                 </p>
                 <button
                   type="button"
@@ -285,7 +277,7 @@ export default function BuilderPage() {
                     switchAccount("acc_tunde");
                     showToast("Loaded Tunde Labs demo listings");
                   }}
-                  className="self-start px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium hover:bg-[var(--surface-2)]"
+                  className="self-start px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium hover:border-[var(--accent)]"
                 >
                   Load Tunde Labs listings
                 </button>
@@ -293,12 +285,12 @@ export default function BuilderPage() {
             ) : (
               <div className="divide-y divide-[var(--border)]">
                 {myListings.map((a) => (
-                  <div key={a.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold flex items-center gap-1.5">
+                  <div key={a.id} className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold flex items-center gap-2 flex-wrap">
                         <span>{a.name}</span>
-                        <span className="font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
-                          {a.active ? "Active" : "Paused"}
+                        <span className={`font-mono-tech text-xs font-normal ${a.active ? "text-[var(--verified)]" : "text-[var(--text-3)]"}`}>
+                          · {a.active ? "Active" : "Paused"}
                         </span>
                       </div>
                       <div className="font-mono-tech text-[11px] text-[var(--text-2)]">
@@ -311,7 +303,7 @@ export default function BuilderPage() {
                         toggleListingActive(a.id);
                         showToast(`${a.name} is now ${a.active ? "Paused" : "Active"}.`);
                       }}
-                      className="px-3 py-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium"
+                      className="self-start sm:self-auto px-3 py-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium shrink-0"
                     >
                       {a.active ? "Pause" : "Activate"}
                     </button>
@@ -332,10 +324,10 @@ export default function BuilderPage() {
                   const payout = p.amountUsdc * (1 - FEE_BPS / 10000);
                   const claimable = canClaim(p);
                   return (
-                    <div key={p.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
-                      <div>
+                    <div key={p.id} className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="min-w-0">
                         <div className="text-sm font-semibold">
-                          {a?.name} <span className="font-mono-tech text-[11px] text-[var(--text-2)]">({p.kind})</span>
+                          {a?.name} <span className="font-mono-tech text-xs font-normal text-[var(--text-2)]">· {p.kind}</span>
                         </div>
                         <div className="font-mono-tech text-[11px] text-[var(--text-2)]">
                           {p.amountUsdc} USDC · {p.status} · {p.firstUsedAtSecs > 0 ? "Used" : "Unused"}
@@ -349,12 +341,12 @@ export default function BuilderPage() {
                             const res = claimAfterWindow(p.id);
                             showToast(res.ok ? `Claimed ${payout.toFixed(2)} USDC!` : res.error || "Blocked");
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white text-xs font-semibold disabled:opacity-45"
+                          className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold disabled:opacity-45 shrink-0"
                         >
                           {claimable ? `Claim ${payout.toFixed(2)}u` : "In trial window"}
                         </button>
                       ) : (
-                        <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
+                        <span className="font-mono-tech text-xs text-[var(--text-2)] shrink-0">
                           {p.status}
                         </span>
                       )}

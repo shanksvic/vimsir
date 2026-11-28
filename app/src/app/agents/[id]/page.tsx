@@ -56,7 +56,7 @@ export default function AgentDetailPage() {
   };
 
   return (
-    <div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-10">
       <Link
         href="/discover"
         className="inline-block mb-4 font-mono-tech text-xs text-[var(--text-2)] hover:text-[var(--text)] no-underline"
@@ -64,26 +64,20 @@ export default function AgentDetailPage() {
         ← Back to Discover
       </Link>
 
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-start sm:items-center gap-3.5">
         <div className="relative shrink-0">
-          <div className="w-14 h-14 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center font-bold text-xl">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center font-bold text-lg sm:text-xl">
             {agent.letter}
           </div>
           <span className="w-3 h-3 rounded-full bg-[#10b981] border-2 border-[var(--surface)] absolute -bottom-0.5 -right-0.5" />
         </div>
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-[28px] font-semibold tracking-tight m-0">{agent.name}</h1>
-            {agent.verified && (
-              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--agent-verified-bg)] text-[var(--agent-verified)] border border-[var(--agent-verified)]/30">
-                Verified
-              </span>
-            )}
-            <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
-              {agent.category}
-            </span>
-          </div>
-          <div className="mt-1 font-mono-tech text-xs text-[var(--text-2)] flex items-center gap-2 flex-wrap">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight m-0 break-words">
+            {agent.name}
+          </h1>
+          <div className="mt-1 font-mono-tech text-xs text-[var(--text-2)] flex items-center gap-x-2 gap-y-1 flex-wrap">
+            <span>{agent.category}</span>
+            <span>·</span>
             <span>Hosted by {agent.builderName}</span>
             <span>·</span>
             <a
@@ -92,7 +86,7 @@ export default function AgentDetailPage() {
               rel="noreferrer"
               className="text-[var(--identity)] hover:underline no-underline"
             >
-              🛡 PDA on Devnet Explorer ↗
+              View PDA on Devnet Explorer ↗
             </a>
           </div>
         </div>
@@ -120,10 +114,10 @@ export default function AgentDetailPage() {
 
       {/* 2-Column Detail */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_0.9fr] gap-6 items-start">
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-w-0">
           <div className="vimsir-card p-5">
             <h3 className="text-base font-semibold m-0 mb-2">Overview</h3>
-            <p className="text-sm text-[var(--text-2)] m-0 mb-4">{agent.longDesc}</p>
+            <p className="text-sm text-[var(--text-2)] m-0 mb-4 leading-relaxed">{agent.longDesc}</p>
             <div className="font-mono-tech text-xs text-[var(--text-2)] mb-1.5">Sample request input:</div>
             <pre className="m-0 p-3 rounded-lg bg-[var(--surface-2)] font-mono-tech text-xs overflow-x-auto">
               {JSON.stringify(agent.defaultInput, null, 2)}
@@ -171,9 +165,9 @@ export default function AgentDetailPage() {
         </div>
 
         {/* Checkout Sidebar */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-w-0">
           {existingPurchase && (
-            <div className="vimsir-card p-4 border-[var(--accent)]/40 bg-[var(--accent-bg)]/40 flex items-center justify-between gap-3">
+            <div className="vimsir-card p-4 border-[var(--accent)]/40 bg-[var(--accent-bg)]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="font-mono-tech text-[11px] uppercase text-[var(--accent-ink-dark)] font-bold">
                   Active {existingPurchase.kind} · {existingPurchase.status}
@@ -184,7 +178,7 @@ export default function AgentDetailPage() {
               </div>
               <Link
                 href="/purchases"
-                className="px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold no-underline shrink-0"
+                className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold no-underline shrink-0"
               >
                 Use now →
               </Link>
@@ -241,7 +235,7 @@ export default function AgentDetailPage() {
               type="button"
               disabled={agent.buyPriceUsdc <= 0}
               onClick={() => setCheckoutKind("License")}
-              className="w-full py-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-2)] text-[var(--text)] text-[13.5px] font-medium disabled:opacity-45"
+              className="w-full py-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] hover:border-[var(--accent)] text-[var(--text)] text-[13.5px] font-medium disabled:opacity-45"
             >
               {agent.buyPriceUsdc > 0 ? "Buy lifetime license →" : "License disabled"}
             </button>
@@ -264,8 +258,8 @@ export default function AgentDetailPage() {
 
       {/* Checkout Confirmation Modal */}
       {checkoutKind && (
-        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-5">
-          <div className="vimsir-card max-w-[520px] w-full p-6 relative">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-5">
+          <div className="vimsir-card max-w-[520px] w-full p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto">
             <button
               type="button"
               onClick={() => setCheckoutKind(null)}
@@ -274,8 +268,8 @@ export default function AgentDetailPage() {
             >
               ✕
             </button>
-            <h2 className="text-xl font-semibold m-0 mb-1.5">Confirm {checkoutKind} in Escrow</h2>
-            <p className="text-[13px] text-[var(--text-2)] m-0 mb-4">
+            <h2 className="text-lg sm:text-xl font-semibold m-0 mb-1.5 pr-10">Confirm {checkoutKind} in Escrow</h2>
+            <p className="text-[13px] text-[var(--text-2)] m-0 mb-4 break-words">
               {currentAccount
                 ? `${currentAccount.name} · Balance: ${currentAccount.usdcBalance.toFixed(2)} USDC`
                 : authUser
@@ -286,30 +280,30 @@ export default function AgentDetailPage() {
             </p>
 
             <div className="rounded-xl bg-[var(--surface-2)] border border-[var(--border)] p-4 mb-5 flex flex-col gap-2 text-sm">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span>Agent</span>
                 <strong>{agent.name}</strong>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span>Access type</span>
                 <strong>
                   {checkoutKind === "Rental" ? `Time pass (${selectedDays}d)` : "Lifetime license"}
                 </strong>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span>Escrow deposit</span>
                 <strong className="font-mono-tech">
                   {checkoutKind === "Rental" ? rentTotal : agent.buyPriceUsdc} USDC
                 </strong>
               </div>
-              <div className="flex justify-between text-xs text-[var(--text-2)] pt-1 border-t border-[var(--border)]">
+              <div className="flex flex-wrap justify-between gap-2 text-xs text-[var(--text-2)] pt-1 border-t border-[var(--border)]">
                 <span>Trial window · Platform fee</span>
                 <span className="font-mono-tech">2m demo (24h prod) · 5%</span>
               </div>
             </div>
 
             {!authUser && !activeWalletAddress ? (
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCheckoutKind(null)}
@@ -317,10 +311,10 @@ export default function AgentDetailPage() {
                 >
                   Cancel
                 </button>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <Link
                     href="/auth"
-                    className="px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-medium no-underline text-[var(--text)]"
+                    className="px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-medium text-center no-underline text-[var(--text)]"
                   >
                     Sign in
                   </Link>
@@ -337,7 +331,7 @@ export default function AgentDetailPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex justify-end gap-2.5">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCheckoutKind(null)}

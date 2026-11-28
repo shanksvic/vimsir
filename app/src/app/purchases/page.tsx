@@ -41,8 +41,8 @@ export default function PurchasesPage() {
 
   if (!authUser && !activeWalletAddress) {
     return (
-      <div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10">
-        <div className="vimsir-card p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-10">
+        <div className="vimsir-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold m-0">Sign in to view your purchases</h2>
             <p className="text-sm text-[var(--text-2)] m-0 mt-1">
@@ -143,10 +143,10 @@ export default function PurchasesPage() {
   };
 
   return (
-    <div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-10">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight m-0 mb-1">My purchases</h1>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight m-0 mb-1">My purchases</h1>
           <p className="font-mono-tech text-sm text-[var(--text-2)] m-0">
             Invoke active agents through the gateway, approve payouts, or refund unused failures.
           </p>
@@ -176,17 +176,17 @@ export default function PurchasesPage() {
         </div>
       </div>
 
-      {/* Filter Pills */}
+      {/* Filter Tabs */}
       <div className="flex flex-wrap gap-1.5 mb-5">
         {(["All", "In Trial", "Active", "Refunded", "Expired"] as const).map((f) => (
           <button
             key={f}
             type="button"
             onClick={() => setFilter(f)}
-            className={`px-3 py-1 rounded-full text-xs border ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
               filter === f
                 ? "bg-[var(--text)] text-[var(--bg)] border-[var(--text)]"
-                : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)]"
+                : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)] hover:text-[var(--text)]"
             }`}
           >
             {f}
@@ -213,20 +213,20 @@ export default function PurchasesPage() {
             return (
               <div
                 key={p.id}
-                className="vimsir-card p-4 md:px-5 flex flex-wrap items-center justify-between gap-4"
+                className="vimsir-card p-4 md:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center font-bold">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center font-bold shrink-0">
                     {agent?.letter || "A"}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-2 flex-wrap">
                       <span>{agent?.name || p.listingId}</span>
-                      <span className="font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
-                        {p.kind}
+                      <span className="font-mono-tech text-xs text-[var(--text-2)] font-normal">
+                        · {p.kind}
                       </span>
                     </div>
-                    <div className="font-mono-tech text-[11.5px] text-[var(--text-2)] mt-0.5 flex items-center gap-2 flex-wrap">
+                    <div className="font-mono-tech text-[11.5px] text-[var(--text-2)] mt-0.5 flex items-center gap-x-2 gap-y-0.5 flex-wrap">
                       <span>
                         {p.kind === "Rental" ? `${p.days}d pass` : "Lifetime"} · {p.amountUsdc} USDC ·{" "}
                         {p.firstUsedAtSecs > 0
@@ -249,27 +249,27 @@ export default function PurchasesPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 flex-wrap sm:justify-end">
                   {p.status === "Refunded" ? (
-                    <span className="font-mono-tech text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-2)]">
+                    <span className="font-mono-tech text-xs font-medium text-[var(--text-2)]">
                       Refunded
                     </span>
                   ) : !access ? (
                     <>
-                      <span className="font-mono-tech text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[var(--danger-bg)] text-[var(--danger)] border border-[var(--danger)]/35">
-                        Expired · access refused
+                      <span className="font-mono-tech text-xs font-medium text-[var(--danger)]">
+                        Expired
                       </span>
                       <Link
                         href={`/agents/${p.listingId}`}
-                        className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium no-underline text-[var(--text)]"
+                        className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium no-underline text-[var(--text)]"
                       >
                         Rent again
                       </Link>
                     </>
                   ) : p.status === "Escrowed" ? (
                     <>
-                      <span className="font-mono-tech text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn)]/35">
-                        {isTrialOpen(p) ? `Trial: ${secsLeft}s left` : "Trial ended"}
+                      <span className="font-mono-tech text-xs font-medium text-[var(--warn)]">
+                        {isTrialOpen(p) ? `Trial · ${secsLeft}s left` : "Trial ended"}
                       </span>
                       <button
                         type="button"
@@ -285,7 +285,7 @@ export default function PurchasesPage() {
                           setRating(5);
                           setReviewText("");
                         }}
-                        className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium"
+                        className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium"
                       >
                         Approve
                       </button>
@@ -296,7 +296,7 @@ export default function PurchasesPage() {
                           const res = refundPurchase(p.id);
                           showToast(res.ok ? `Refunded ${p.amountUsdc} USDC in full.` : res.error || "Refund failed");
                         }}
-                        className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium disabled:opacity-40"
+                        className="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium disabled:opacity-40"
                         title={
                           refundAllowed
                             ? "Refund 100% USDC"
@@ -308,7 +308,7 @@ export default function PurchasesPage() {
                     </>
                   ) : (
                     <>
-                      <span className="font-mono-tech text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[var(--accent-bg)] text-[var(--accent-ink-dark)] border border-[var(--accent)]/40">
+                      <span className="font-mono-tech text-xs font-medium text-[var(--verified)]">
                         {p.rating ? `Active · ${p.rating}★` : "Active"}
                       </span>
                       <button
@@ -329,8 +329,8 @@ export default function PurchasesPage() {
 
       {/* Gateway Invoke Modal */}
       {invokeTarget && (
-        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-5">
-          <div className="vimsir-card max-w-[560px] w-full p-6 relative max-h-[88vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-5">
+          <div className="vimsir-card max-w-[560px] w-full p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto">
             <button
               type="button"
               onClick={() => setInvokeTarget(null)}
@@ -339,10 +339,10 @@ export default function PurchasesPage() {
             >
               ✕
             </button>
-            <h2 className="text-xl font-semibold m-0 mb-1">
+            <h2 className="text-lg sm:text-xl font-semibold m-0 mb-1 pr-10">
               Gateway: {agents.find((a) => a.id === invokeTarget.listingId)?.name}
             </h2>
-            <p className="font-mono-tech text-xs text-[var(--text-2)] m-0 mb-4">
+            <p className="font-mono-tech text-xs text-[var(--text-2)] m-0 mb-4 break-all">
               POST /api/agents/{invokeTarget.listingId}/invoke · HMAC-signed · private endpoint
             </p>
 
@@ -360,13 +360,13 @@ export default function PurchasesPage() {
               type="button"
               disabled={invokeRunning}
               onClick={runGateway}
-              className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold disabled:opacity-50"
             >
               {invokeRunning ? "Running via gateway..." : "Sign message & run →"}
             </button>
 
             {invokeTrace.length > 0 && (
-              <div className="mt-3.5 bg-[#18181b] text-[#e4e4e7] rounded-xl p-3 font-mono-tech text-xs flex flex-col gap-1">
+              <div className="mt-3.5 bg-[#09090b] border border-[var(--border)] text-[#e4e4e7] rounded-xl p-3 font-mono-tech text-xs flex flex-col gap-1">
                 {invokeTrace.map((line, i) => (
                   <div
                     key={i}
@@ -425,7 +425,7 @@ export default function PurchasesPage() {
                           setRating(5);
                           setReviewText("");
                         }}
-                        className="px-3.5 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold"
+                        className="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold"
                       >
                         Approve &amp; release payout →
                       </button>
@@ -441,7 +441,7 @@ export default function PurchasesPage() {
                           );
                           if (res.ok) setInvokeTarget(null);
                         }}
-                        className="px-3.5 py-2 rounded-lg bg-[var(--danger)] text-white text-xs font-semibold"
+                        className="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-[var(--danger)] text-white text-xs font-semibold"
                       >
                         Claim 100% refund ({invokeTarget.amountUsdc} USDC) →
                       </button>
@@ -456,8 +456,8 @@ export default function PurchasesPage() {
 
       {/* Approve & Rating Modal */}
       {approveTarget && (
-        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-5">
-          <div className="vimsir-card max-w-[480px] w-full p-6 relative">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-5">
+          <div className="vimsir-card max-w-[480px] w-full p-5 sm:p-6 relative">
             <button
               type="button"
               onClick={() => setApproveTarget(null)}
@@ -466,7 +466,7 @@ export default function PurchasesPage() {
             >
               ✕
             </button>
-            <h2 className="text-xl font-semibold m-0 mb-1.5">Approve &amp; Release Escrow</h2>
+            <h2 className="text-lg sm:text-xl font-semibold m-0 mb-1.5 pr-10">Approve &amp; Release Escrow</h2>
             <p className="text-sm text-[var(--text-2)] m-0 mb-3">
               Releases{" "}
               <strong>
@@ -479,13 +479,13 @@ export default function PurchasesPage() {
               (5%) to treasury.
             </p>
 
-            <div className="flex gap-2 my-3.5">
+            <div className="grid grid-cols-5 sm:flex gap-2 my-3.5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => setRating(n)}
-                  className={`px-3 py-1.5 rounded-lg font-mono-tech text-xs border ${
+                  className={`py-1.5 sm:px-3 rounded-lg font-mono-tech text-xs border ${
                     rating === n
                       ? "border-[var(--accent)] bg-[var(--accent-bg)] text-[var(--accent-ink-dark)] font-bold"
                       : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-2)]"

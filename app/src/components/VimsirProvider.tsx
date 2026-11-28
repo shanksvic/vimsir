@@ -29,6 +29,7 @@ export const DEMO_TRIAL_SECS = 120; // 2 min demo trial window
 
 interface PersistedState {
   theme: "light" | "dark";
+  darkDefaultApplied?: boolean;
   simNowSecs: number;
   currentUserId: string | null;
   accounts: DemoAccount[];
@@ -59,7 +60,8 @@ function mapSupabaseUser(user: User): AuthUserProfile {
 function buildSeedState(): PersistedState {
   const now = Math.floor(Date.now() / 1000);
   return {
-    theme: "light",
+    theme: "dark",
+    darkDefaultApplied: true,
     simNowSecs: now,
     currentUserId: null,
     accounts: [
@@ -348,7 +350,11 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as PersistedState;
         if (parsed && Array.isArray(parsed.agents) && Array.isArray(parsed.accounts)) {
-          setState(parsed);
+          setState(
+            parsed.darkDefaultApplied
+              ? parsed
+              : { ...parsed, theme: "dark", darkDefaultApplied: true }
+          );
         }
       }
     } catch {

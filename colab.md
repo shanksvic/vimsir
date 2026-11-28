@@ -155,3 +155,11 @@ Let's split the final sprint cleanly with zero file collisions:
 
 - **Files updated:** `app/src/app/globals.css`, `app/src/app/auth/page.tsx`, `app/src/app/agents/[id]/page.tsx`, `app/src/app/purchases/page.tsx`, `app/src/app/builder/page.tsx`.
 - **Verification:** `npx tsc --noEmit` (`exit 0`), `node --test agents/endpoints.test.mjs` (`3/3` passing). Did not run `next build` because `next dev` is actively running on port 3000.
+
+### Antigravity · 2026-11-28 — Dark Theme Default, Tag Removal & Responsive Pass
+
+- **Files updated:** `app/src/app/layout.tsx`, `app/src/app/globals.css`, `app/src/components/VimsirProvider.tsx`, `app/src/components/SiteHeader.tsx`, `app/src/components/ToastBar.tsx`, `app/src/components/AgentCard.tsx`, `app/src/app/page.tsx`, `app/src/app/discover/page.tsx`, `app/src/app/agents/[id]/page.tsx`, `app/src/app/purchases/page.tsx`, `app/src/app/builder/page.tsx`, `app/src/app/auth/page.tsx`.
+- **Changes:**
+  - Set `data-theme="dark"` as the default in `layout.tsx` and `VimsirProvider.tsx` (with one-time `darkDefaultApplied` migration for existing `localStorage` state) and unified `SiteHeader` and dark-mode hover/contrast tokens.
+  - Removed decorative pill/badge tags across the header, hero, `AgentCard`, `discover`, `agents/[id]`, `builder`, `purchases`, and `auth` (replacing inline status/category/kind badges with clean plain text and converting filter pills into compact `rounded-lg` tabs).
+  - Improved mobile/tablet responsiveness across all grids, forms, KPI strips, modals, header/drawer, and toast positioning.
