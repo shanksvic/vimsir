@@ -753,6 +753,23 @@
         "Demo video remains outstanding."
       ],
       "publication": "Commit and deployment status pending."
+    },
+    {
+      "date": "2026-11-28",
+      "agent": "Codex",
+      "summary": "Published demo cleanup to the Vimsir production branch and verified production routes.",
+      "changes": [
+        "Pushed commit 0612ad541170b2e5a4f82afbca6b9c43ef6c9764 to origin/main.",
+        "Vercel deployment dpl_9Um5U6GV3PkRGRkS5v8NtWSPLMAP reached READY and vimsir.vercel.app alias was assigned."
+      ],
+      "verification": [
+        "Production root, /docs, /agents/scout, and /auth returned HTTP 200.",
+        "Endpoint tests passed 2/2; production build passed."
+      ],
+      "publication": "https://vimsir.vercel.app",
+      "limitations": [
+        "Supabase credentials and GEMINI_API_KEY are still not configured in Vercel."
+      ]
     }
   ]
 }
