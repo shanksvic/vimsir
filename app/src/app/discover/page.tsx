@@ -69,7 +69,10 @@ function DiscoverInner() {
           Time-pass rentals or lifetime licenses in USDC. Every access check reads Solana state.
         </p>
 
-        <div className="mt-5 flex flex-wrap gap-2.5 max-w-[720px]">
+        <form
+          onSubmit={(e) => e.preventDefault()}
+          className="mt-5 flex flex-wrap gap-2.5 max-w-[720px]"
+        >
           <input
             type="search"
             value={query}
@@ -78,12 +81,12 @@ function DiscoverInner() {
             className="flex-1 min-w-[240px] h-11 px-3.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] text-sm focus:outline-none focus:border-[var(--accent)]"
           />
           <button
-            type="button"
+            type="submit"
             className="px-4 h-11 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
           >
             Find an agent
           </button>
-        </div>
+        </form>
 
         <div className="mt-3.5 flex flex-wrap gap-5 font-mono-tech text-xs text-[var(--text-2)]">
           <span>{totalDeals} total hires</span>

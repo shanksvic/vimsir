@@ -1,5 +1,6 @@
 "use client";
 
+import type { User } from "@supabase/supabase-js";
 import { useWallet } from "@solana/wallet-adapter-react";
 import {
   createContext,
@@ -12,11 +13,14 @@ import {
 } from "react";
 import { fetchLiveListings, saveListingMetadata } from "../../lib/api";
 import { isOnChainConfigured } from "../../lib/program";
+import { getSupabaseClient } from "../../lib/supabase";
 import type {
   AgentListing,
+  AuthUserProfile,
   DemoAccount,
   PurchaseKind,
-  PurchaseRecord
+  PurchaseRecord,
+  UserRole
 } from "../../lib/types";
 
 const STORAGE_KEY = "vimsir_live_app_v1";
@@ -33,12 +37,31 @@ interface PersistedState {
   feed: { time: string; text: string }[];
 }
 
+function mapSupabaseUser(user: User): AuthUserProfile {
+  const meta = (user.user_metadata || {}) as Record<string, unknown>;
+  const role: UserRole = meta.role === "Builder" || meta.is_org === true ? "Builder" : "Buyer";
+  const email = user.email || "";
+  const rawName = typeof meta.full_name === "string" ? meta.full_name.trim() : "";
+  const name = rawName || email.split("@")[0] || "Vimsir User";
+  const walletAddress = typeof meta.wallet_address === "string" ? meta.wallet_address : null;
+
+  return {
+    id: user.id,
+    email,
+    name,
+    role,
+    isOrg: role === "Builder",
+    walletAddress,
+    source: "supabase"
+  };
+}
+
 function buildSeedState(): PersistedState {
   const now = Math.floor(Date.now() / 1000);
   return {
     theme: "light",
     simNowSecs: now,
-    currentUserId: "acc_maya",
+    currentUserId: null,
     accounts: [
       {
         id: "acc_maya",
@@ -245,10 +268,22 @@ function buildSeedState(): PersistedState {
   };
 }
 
+interface AuthActionResult {
+  ok: boolean;
+  error?: string;
+  needsConfirmation?: boolean;
+  mode?: "supabase" | "demo";
+  user?: AuthUserProfile;
+}
+
 interface VimsirContextValue {
   theme: "light" | "dark";
   toggleTheme: () => void;
   onChainReady: boolean;
+  supabaseConfigured: boolean;
+  authLoading: boolean;
+  authUser: AuthUserProfile | null;
+  isAuthenticated: boolean;
   simNowSecs: number;
   accounts: DemoAccount[];
   currentAccount: DemoAccount | null;
@@ -260,6 +295,15 @@ interface VimsirContextValue {
   showToast: (msg: string) => void;
   switchAccount: (id: string | null) => void;
   signUpDemoAccount: (params: { name: string; email: string; isOrg: boolean }) => DemoAccount;
+  signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
+  signUpWithEmail: (params: {
+    name: string;
+    email: string;
+    password: string;
+    role: UserRole;
+  }) => Promise<AuthActionResult>;
+  signOut: () => Promise<void>;
+  linkWalletToAccount: () => Promise<{ ok: boolean; error?: string }>;
   airdropTestUsdc: (amount?: number) => void;
   resetDemoState: () => void;
   advanceSimClock: (seconds: number, note: string) => void;
@@ -290,8 +334,12 @@ const VimsirContext = createContext<VimsirContextValue | null>(null);
 
 export function VimsirProvider({ children }: { children: ReactNode }) {
   const wallet = useWallet();
+  const supabaseClient = useMemo(() => getSupabaseClient(), []);
+  const supabaseConfigured = Boolean(supabaseClient);
   const [state, setState] = useState<PersistedState>(() => buildSeedState());
   const [hydrated, setHydrated] = useState(false);
+  const [authLoading, setAuthLoading] = useState<boolean>(supabaseConfigured);
+  const [supabaseUser, setSupabaseUser] = useState<AuthUserProfile | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -308,6 +356,35 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
     }
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (!supabaseClient) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let active = true;
+    supabaseClient.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        setSupabaseUser(data.session?.user ? mapSupabaseUser(data.session.user) : null);
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    const { data: sub } = supabaseClient.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setSupabaseUser(session?.user ? mapSupabaseUser(session.user) : null);
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [supabaseClient]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -350,10 +427,29 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
     [state.accounts, state.currentUserId]
   );
 
+  const authUser = useMemo<AuthUserProfile | null>(() => {
+    if (supabaseUser) return supabaseUser;
+    if (currentAccount) {
+      return {
+        id: currentAccount.id,
+        email: currentAccount.email,
+        name: currentAccount.name,
+        role: currentAccount.isOrg ? "Builder" : "Buyer",
+        isOrg: currentAccount.isOrg,
+        walletAddress: currentAccount.wallet,
+        source: "demo"
+      };
+    }
+    return null;
+  }, [supabaseUser, currentAccount]);
+
+  const isAuthenticated = Boolean(authUser);
+
   const activeWalletAddress = useMemo(() => {
     if (wallet.publicKey) return wallet.publicKey.toBase58();
+    if (supabaseUser) return supabaseUser.walletAddress || null;
     return currentAccount ? currentAccount.wallet : null;
-  }, [wallet.publicKey, currentAccount]);
+  }, [wallet.publicKey, supabaseUser, currentAccount]);
 
   const toggleTheme = useCallback(() => {
     setState((prev) => ({ ...prev, theme: prev.theme === "light" ? "dark" : "light" }));
@@ -384,6 +480,144 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<AuthActionResult> => {
+      const cleanEmail = email.trim();
+      if (supabaseClient) {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email: cleanEmail,
+          password
+        });
+        if (error) return { ok: false, error: error.message, mode: "supabase" };
+        const profile = data.user ? mapSupabaseUser(data.user) : undefined;
+        if (profile) setSupabaseUser(profile);
+        setState((prev) => ({ ...prev, currentUserId: null }));
+        return { ok: true, mode: "supabase", user: profile };
+      }
+
+      const match = state.accounts.find((a) => a.email.toLowerCase() === cleanEmail.toLowerCase());
+      if (match) {
+        setState((prev) => ({ ...prev, currentUserId: match.id }));
+        return {
+          ok: true,
+          mode: "demo",
+          user: {
+            id: match.id,
+            email: match.email,
+            name: match.name,
+            role: match.isOrg ? "Builder" : "Buyer",
+            isOrg: match.isOrg,
+            walletAddress: match.wallet,
+            source: "demo"
+          }
+        };
+      }
+
+      const created = signUpDemoAccount({
+        name: cleanEmail.split("@")[0] || "Vimsir User",
+        email: cleanEmail,
+        isOrg: false
+      });
+      return {
+        ok: true,
+        mode: "demo",
+        user: {
+          id: created.id,
+          email: created.email,
+          name: created.name,
+          role: "Buyer",
+          isOrg: false,
+          walletAddress: created.wallet,
+          source: "demo"
+        }
+      };
+    },
+    [supabaseClient, state.accounts, signUpDemoAccount]
+  );
+
+  const signUpWithEmail = useCallback(
+    async ({
+      name,
+      email,
+      password,
+      role
+    }: {
+      name: string;
+      email: string;
+      password: string;
+      role: UserRole;
+    }): Promise<AuthActionResult> => {
+      const cleanEmail = email.trim();
+      const cleanName = name.trim();
+      if (supabaseClient) {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            data: {
+              full_name: cleanName,
+              role,
+              is_org: role === "Builder"
+            }
+          }
+        });
+        if (error) return { ok: false, error: error.message, mode: "supabase" };
+        const profile = data.user ? mapSupabaseUser(data.user) : undefined;
+        if (data.session && profile) {
+          setSupabaseUser(profile);
+          setState((prev) => ({ ...prev, currentUserId: null }));
+          return { ok: true, mode: "supabase", needsConfirmation: false, user: profile };
+        }
+        return { ok: true, mode: "supabase", needsConfirmation: true, user: profile };
+      }
+
+      const created = signUpDemoAccount({
+        name: cleanName,
+        email: cleanEmail,
+        isOrg: role === "Builder"
+      });
+      return {
+        ok: true,
+        mode: "demo",
+        needsConfirmation: false,
+        user: {
+          id: created.id,
+          email: created.email,
+          name: created.name,
+          role,
+          isOrg: role === "Builder",
+          walletAddress: created.wallet,
+          source: "demo"
+        }
+      };
+    },
+    [supabaseClient, signUpDemoAccount]
+  );
+
+  const signOut = useCallback(async () => {
+    if (supabaseClient) {
+      await supabaseClient.auth.signOut().catch(() => undefined);
+    }
+    setSupabaseUser(null);
+    setState((prev) => ({ ...prev, currentUserId: null }));
+  }, [supabaseClient]);
+
+  const linkWalletToAccount = useCallback(async () => {
+    if (!wallet.publicKey) {
+      return { ok: false, error: "Connect Phantom wallet first." };
+    }
+    const pubkey = wallet.publicKey.toBase58();
+    if (supabaseClient && supabaseUser) {
+      const { data, error } = await supabaseClient.auth.updateUser({
+        data: { wallet_address: pubkey }
+      });
+      if (error) return { ok: false, error: error.message };
+      if (data.user) setSupabaseUser(mapSupabaseUser(data.user));
+      return { ok: true };
+    }
+    return { ok: false, error: "Sign in with Supabase first." };
+  }, [wallet.publicKey, supabaseClient, supabaseUser]);
 
   const airdropTestUsdc = useCallback((amount = 100) => {
     setState((prev) => ({
@@ -433,7 +667,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
 
   const purchaseAgent = useCallback(
     (agent: AgentListing, kind: PurchaseKind, days: number) => {
-      if (!currentAccount && !wallet.publicKey) {
+      if (!authUser && !wallet.publicKey) {
         return { ok: false, error: "Sign in or connect Phantom first." };
       }
       const amount = kind === "Rental" ? agent.rentPriceUsdc * days : agent.buyPriceUsdc;
@@ -442,7 +676,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: `Insufficient Test USDC (${currentAccount.usdcBalance.toFixed(2)} < ${amount}).` };
       }
 
-      const buyer = activeWalletAddress || "7xKp9mQ2";
+      const buyer = activeWalletAddress || authUser?.id || "7xKp9mQ2";
       const purchase: PurchaseRecord = {
         id: `pur_${Date.now().toString(36)}`,
         onchainPubkey: `Pur${Date.now().toString(36)}Devnet`,
@@ -485,7 +719,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, purchase };
     },
-    [currentAccount, wallet.publicKey, activeWalletAddress, state.simNowSecs]
+    [authUser, currentAccount, wallet.publicKey, activeWalletAddress, state.simNowSecs]
   );
 
   const markPurchaseUsed = useCallback((purchaseId: string) => {
@@ -519,7 +753,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
         const target = prev.purchases.find((p) => p.id === purchaseId);
         if (!target || target.status !== "Escrowed") return prev;
         const payout = target.amountUsdc * (1 - FEE_BPS / 10000);
-        const author = prev.accounts.find((a) => a.id === prev.currentUserId)?.name || "Buyer";
+        const author = authUser?.name || prev.accounts.find((a) => a.id === prev.currentUserId)?.name || "Buyer";
 
         return {
           ...prev,
@@ -552,7 +786,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    []
+    [authUser?.name]
   );
 
   const refundPurchase = useCallback(
@@ -620,7 +854,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
       rentDays: number;
       buyPriceUsdc: number;
     }) => {
-      const creatorWallet = activeWalletAddress;
+      const creatorWallet = activeWalletAddress || (authUser ? `auth:${authUser.id}` : null);
       if (!creatorWallet) return { ok: false, error: "Sign in or connect Phantom first." };
       if (input.rentPriceUsdc <= 0 && input.buyPriceUsdc <= 0) {
         return { ok: false, error: "Set at least one of rent price or buy price > 0." };
@@ -656,7 +890,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
         onchainPubkey,
         listingId,
         creatorWallet,
-        builderName: currentAccount?.name || `${creatorWallet.slice(0, 4)}...${creatorWallet.slice(-4)}`,
+        builderName: authUser?.name || `${creatorWallet.slice(0, 4)}...${creatorWallet.slice(-4)}`,
         letter: input.name.trim().charAt(0).toUpperCase(),
         name: input.name.trim(),
         category: input.category,
@@ -689,7 +923,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, listing: newAgent };
     },
-    [activeWalletAddress, currentAccount]
+    [activeWalletAddress, authUser]
   );
 
   const toggleListingActive = useCallback((agentId: string) => {
@@ -703,6 +937,10 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
     theme: state.theme,
     toggleTheme,
     onChainReady: isOnChainConfigured(),
+    supabaseConfigured,
+    authLoading,
+    authUser,
+    isAuthenticated,
     simNowSecs: state.simNowSecs,
     accounts: state.accounts,
     currentAccount,
@@ -714,6 +952,10 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
     showToast,
     switchAccount,
     signUpDemoAccount,
+    signInWithEmail,
+    signUpWithEmail,
+    signOut,
+    linkWalletToAccount,
     airdropTestUsdc,
     resetDemoState,
     advanceSimClock,

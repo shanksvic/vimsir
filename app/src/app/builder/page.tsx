@@ -8,7 +8,7 @@ export default function BuilderPage() {
   const {
     agents,
     purchases,
-    currentAccount,
+    authUser,
     activeWalletAddress,
     canClaim,
     createListing,
@@ -30,7 +30,7 @@ export default function BuilderPage() {
   const myListings = agents.filter(
     (a) =>
       (activeWalletAddress && a.creatorWallet === activeWalletAddress) ||
-      (currentAccount && a.builderName === currentAccount.name)
+      (authUser && (a.creatorWallet === `auth:${authUser.id}` || a.builderName === authUser.name))
   );
   const myIds = new Set(myListings.map((a) => a.id));
   const incomingOrders = purchases.filter((p) => myIds.has(p.listingId));
@@ -74,9 +74,9 @@ export default function BuilderPage() {
           </p>
         </div>
         <div className="font-mono-tech text-xs text-[var(--text-2)]">
-          {currentAccount ? (
+          {authUser ? (
             <span>
-              Publishing as <strong>{currentAccount.name}</strong>
+              Publishing as <strong>{authUser.name}</strong> ({authUser.role})
             </span>
           ) : (
             <Link
@@ -244,7 +244,7 @@ export default function BuilderPage() {
             <h3 className="text-[15px] font-semibold m-0 mb-3">Your listings</h3>
             {myListings.length === 0 ? (
               <p className="text-[13px] text-[var(--text-2)] m-0">
-                No listings under this account yet. Switch to <strong>Tunde Labs</strong> in the account menu or publish one on the left.
+                No listings under this account yet. Sign in as a Builder or connect your Phantom wallet and publish your first agent on the left.
               </p>
             ) : (
               <div className="divide-y divide-[var(--border)]">

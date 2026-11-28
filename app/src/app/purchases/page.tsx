@@ -3,7 +3,7 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import { useState } from "react";
-import { FEE_BPS, useVimsir } from "../../components/VimsirProvider";
+import { DEMO_TRIAL_SECS, FEE_BPS, useVimsir } from "../../components/VimsirProvider";
 import { invokeAgentViaGateway } from "../../../lib/api";
 import { solanaExplorerTxUrl } from "../../../lib/program";
 import type { PurchaseRecord } from "../../../lib/types";
@@ -13,7 +13,7 @@ export default function PurchasesPage() {
   const {
     agents,
     purchases,
-    currentAccount,
+    authUser,
     activeWalletAddress,
     simNowSecs,
     hasAccess,
@@ -38,14 +38,14 @@ export default function PurchasesPage() {
   const [rating, setRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
 
-  if (!currentAccount && !activeWalletAddress) {
+  if (!authUser && !activeWalletAddress) {
     return (
       <div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10">
         <div className="vimsir-card p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold m-0">Sign in to view your purchases</h2>
             <p className="text-sm text-[var(--text-2)] m-0 mt-1">
-              Switch into Maya Chen (Buyer) or connect your Phantom wallet on Devnet.
+              Sign in with your Vimsir account or connect your Phantom wallet on Solana Devnet to manage rentals, licenses, and escrow settlements.
             </p>
           </div>
           <Link
@@ -59,8 +59,9 @@ export default function PurchasesPage() {
     );
   }
 
+  const buyerKey = activeWalletAddress || authUser?.id || "";
   const mine = purchases
-    .filter((p) => !activeWalletAddress || p.buyerWallet === activeWalletAddress)
+    .filter((p) => !buyerKey || p.buyerWallet === buyerKey)
     .filter((p) => {
       const access = hasAccess(p);
       if (filter === "In Trial") return p.status === "Escrowed" && access;
@@ -194,7 +195,7 @@ export default function PurchasesPage() {
             const agent = agents.find((a) => a.id === p.listingId);
             const access = hasAccess(p);
             const refundAllowed = canRefund(p);
-            const secsLeft = Math.max(0, p.createdAtSecs + 120 - simNowSecs);
+            const secsLeft = Math.max(0, p.createdAtSecs + DEMO_TRIAL_SECS - simNowSecs);
 
             return (
               <div

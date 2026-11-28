@@ -10,16 +10,27 @@ import type { PurchaseKind } from "../../../../lib/types";
 export default function AgentDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { agents, currentAccount, activeWalletAddress, purchaseAgent, showToast } = useVimsir();
+  const { agents, authUser, currentAccount, activeWalletAddress, purchaseAgent, showToast } = useVimsir();
 
-  const agent = agents.find((a) => a.id === params.id) || agents[0];
+  const agent = agents.find((a) => a.id === params.id);
   const [selectedDays, setSelectedDays] = useState(agent?.rentDays || 7);
   const [checkoutKind, setCheckoutKind] = useState<PurchaseKind | null>(null);
 
   if (!agent) {
     return (
       <div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10">
-        <p className="text-sm text-[var(--text-2)]">Listing not found.</p>
+        <Link
+          href="/discover"
+          className="inline-block mb-4 font-mono-tech text-xs text-[var(--text-2)] hover:text-[var(--text)] no-underline"
+        >
+          ← Back to Discover
+        </Link>
+        <div className="vimsir-card p-6">
+          <h1 className="text-lg font-semibold m-0 mb-1">Listing not found</h1>
+          <p className="text-sm text-[var(--text-2)] m-0">
+            No agent listing matched ID <code className="font-mono-tech">{params.id}</code>.
+          </p>
+        </div>
       </div>
     );
   }
@@ -243,6 +254,8 @@ export default function AgentDetailPage() {
             <p className="text-[13px] text-[var(--text-2)] m-0 mb-4">
               {currentAccount
                 ? `${currentAccount.name} · Balance: ${currentAccount.usdcBalance.toFixed(2)} USDC`
+                : authUser
+                ? `${authUser.name} (${authUser.email})${activeWalletAddress ? ` · Wallet: ${activeWalletAddress}` : ""}`
                 : activeWalletAddress
                 ? `Wallet: ${activeWalletAddress}`
                 : "Sign in or connect Phantom first."}

@@ -70,7 +70,7 @@ export function AgentCard({ agent }: { agent: AgentListing }) {
                 <>
                   {agent.oldRentPriceUsdc ? (
                     <span className="text-[var(--danger)] line-through mr-1.5 font-medium">
-                      ${agent.oldRentPriceUsdc}
+                      {agent.oldRentPriceUsdc}
                     </span>
                   ) : null}
                   {agent.rentPriceUsdc} USDC / day

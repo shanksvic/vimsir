@@ -56,6 +56,18 @@ export interface PurchaseRecord {
   txSignature?: string;
 }
 
+export type UserRole = "Buyer" | "Builder";
+
+export interface AuthUserProfile {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  isOrg: boolean;
+  walletAddress?: string | null;
+  source: "supabase" | "demo";
+}
+
 export interface DemoAccount {
   id: string;
   name: string;

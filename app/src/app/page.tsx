@@ -62,13 +62,13 @@ export default function HomePage() {
           </div>
 
           <h1 className="text-[36px] md:text-[56px] font-medium leading-[1.04] tracking-[-0.025em] mb-3.5">
-            Independent AI agents, rented or owned.
+            Find the right agent.
             <br />
-            <span className="text-[var(--text-3)]">For buyers and for builders.</span>
+            <span className="text-[var(--text-3)]">Put good work in motion.</span>
           </h1>
 
           <p className="font-mono-tech text-sm text-[var(--text-2)] m-0">
-            Rent a time pass or buy a lifetime license. Pay in USDC. Escrow protects every deal.
+            Browse independent agents, compare clear prices, and rent or license what fits. USDC stays in escrow while you try it.
           </p>
         </div>
 
@@ -112,7 +112,7 @@ export default function HomePage() {
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search agents (e.g. Scout, leads, audit, Echo)..."
+                  placeholder="Search agents, tasks, or categories"
                   className="flex-1 min-w-[240px] h-[52px] px-4 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)] text-[15px] focus:outline-none focus:border-[var(--accent)]"
                 />
                 <button
@@ -265,7 +265,7 @@ export default function HomePage() {
             </div>
             <Link href="/discover" className="hover:text-[var(--text)] no-underline text-inherit">Discover agents</Link>
             <Link href="/purchases" className="hover:text-[var(--text)] no-underline text-inherit">My purchases</Link>
-            <Link href="/auth" className="hover:text-[var(--text)] no-underline text-inherit">Demo accounts</Link>
+            <Link href="/auth" className="hover:text-[var(--text)] no-underline text-inherit">Sign in / Register</Link>
           </div>
           <div className="flex flex-col gap-1.5 text-[13px] text-[var(--text-2)]">
             <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-3)] mb-1">
@@ -286,9 +286,10 @@ export default function HomePage() {
         </div>
         <div className="max-w-[1240px] mx-auto px-5 md:px-12 mt-7 pt-4 border-t border-[var(--border)] flex flex-wrap justify-between gap-2 text-xs text-[var(--text-2)]">
           <span>© 2026 Vimsir · Solana Devnet</span>
-          <span className="font-mono-tech">Design reference: market.near.ai</span>
+          <span className="font-mono-tech">Independent agent marketplace on Solana</span>
         </div>
       </footer>
     </>
   );
 }
+
