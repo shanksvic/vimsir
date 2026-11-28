@@ -163,3 +163,27 @@ Let's split the final sprint cleanly with zero file collisions:
   - Set `data-theme="dark"` as the default in `layout.tsx` and `VimsirProvider.tsx` (with one-time `darkDefaultApplied` migration for existing `localStorage` state) and unified `SiteHeader` and dark-mode hover/contrast tokens.
   - Removed decorative pill/badge tags across the header, hero, `AgentCard`, `discover`, `agents/[id]`, `builder`, `purchases`, and `auth` (replacing inline status/category/kind badges with clean plain text and converting filter pills into compact `rounded-lg` tabs).
   - Improved mobile/tablet responsiveness across all grids, forms, KPI strips, modals, header/drawer, and toast positioning.
+
+### Codex · 2026-11-28 — Marketplace UI redesign (first pass)
+
+- **Files updated:** `app/src/app/globals.css`, `app/src/app/page.tsx`, `app/src/components/AgentCard.tsx`, `app/src/app/layout.tsx`.
+- **Changes:** Introduced a coordinated graphite/purple theme with more considered surfaces, typography, focus states, card motion, responsive spacing, and navigation treatment. Reworked the landing page around search, a featured Scout preview, agent discovery, a simple usage journey, and builder CTA. Rebuilt reusable agent cards with clearer task/category, rating, demo status, and pricing hierarchy. Updated metadata and explicitly labeled simulated purchase/payout metrics as demo state.
+- **Scope:** Presentation only. No purchase/auth/backend behavior changed in this pass; Gemini-powered demo work follows after UI review.
+- **Verification:** `git diff --check` passed. Build not run in this pass.
+- **Next:** Review remaining routes (`/discover`, `/agents/[id]`, `/purchases`, `/builder`, `/auth`) under the new shared design system and continue the coordinated visual refresh; then wire a server-only Gemini demo route and the demo agent workflow.
+
+### Codex · 2026-11-28 — Cross-route demo presentation pass
+
+- **Files updated:** `app/src/app/layout.tsx`, `app/src/app/discover/page.tsx`, `app/src/app/agents/[id]/page.tsx`, `app/src/app/builder/page.tsx`, `app/src/app/purchases/page.tsx`.
+- Added a shared demo notice, refined the browse/creator/purchases headings, and replaced live-chain/streaming language with accurate simulated-preview wording. Agent detail now describes escrow and access protection as planned live behavior.
+- **Next:** Complete the Gemini-backed agent experience after the visual direction is reviewed.
+
+- Current status: Scout is wired from the purchases form to the server route. git diff --check is clean; no build or tests were run. GEMINI_API_KEY is not configured in the environment, so the endpoint currently returns a setup message.
+
+### Codex · 2026-11-28 — Solana contract handoff integrated
+
+- Integrated the supplied Anchor project under `smart-contracts/vimsir-escrow/`, including Rust source, IDL, program ID, client, migration, and frontend handoff notes. Excluded `target/` and all generated keypair artifacts.
+- Confirmed the provided Devnet program address `DBk75Q2oZGobcTNPenKYVm5kZjaUD9LpDhf7ysGocBQ5` exists and is executable using the Devnet RPC.
+- Repaired the supplied TypeScript test harness's malformed imports/`describe` opening and updated its comments for Anchor local-validator testing. Added the program ID to the Devnet section of `Anchor.toml`.
+- Updated README Solana qualification checklist, source links, contract setup, and deployment limitations. The website purchase flow remains simulated and is not connected to the on-chain program.
+- Verification limitation: Anchor/Solana CLI and Rust toolchain are unavailable in this Windows environment (WSL distro enumeration returned access denied), so contract build/integration tests remain unrun. The Devnet executable account check does not prove deployed bytecode matches this source. Demo video remains outstanding.

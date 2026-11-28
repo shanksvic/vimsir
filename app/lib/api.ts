@@ -102,6 +102,17 @@ export async function invokeAgentViaGateway(params: {
   input: Record<string, unknown>;
 }): Promise<GatewayInvokeResult> {
   const { agent, purchasePubkey, walletPublicKey, signMessage, input } = params;
+
+  if (agent.id === "scout") {
+    try {
+      const res = await fetch("/api/demo-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, status: res.status, mode: "demo", error: json.error || "Scout could not complete this run." };
+      return { ok: true, status: res.status, mode: "demo", output: json.output };
+    } catch {
+      return { ok: false, status: 503, mode: "demo", error: "Scout is unavailable. Check the demo server and Gemini setup." };
+    }
+  }
   const timestamp = Math.floor(Date.now() / 1000);
   const message = buildInvokeSignatureMessage(agent.onchainPubkey, purchasePubkey, timestamp);
 
@@ -154,7 +165,7 @@ export async function invokeAgentViaGateway(params: {
       ok: false,
       status: 502,
       mode: "demo",
-      error: "Upstream agent failed (502 Bad Gateway). Oracle did NOT call mark_used."
+      error: "Sample agent failed (502). No on-chain usage was recorded in this demo."
     };
   }
 

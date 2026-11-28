@@ -97,7 +97,7 @@ function buildSeedState(): PersistedState {
         shortDesc:
           "Finds matching local businesses via Firecrawl, flags missing/weak websites, and scores top 10 leads.",
         longDesc:
-          "Scout searches and scrapes matching local businesses with Firecrawl, flags missing or outdated websites, and returns the top 10 ranked leads with confidence scores.",
+          "Scout turns a business brief into a focused prospecting plan with search queries, qualification signals, and a tailored outreach draft. Gemini-generated suggestions are illustrative and should be verified before use.",
         inputHint: '{"sells":"SEO websites","targets":"dentists","location":"Lagos"}',
         defaultInput: { sells: "SEO websites", targets: "dentists", location: "Lagos" },
         rentPriceUsdc: 5,
@@ -264,7 +264,7 @@ function buildSeedState(): PersistedState {
     ],
     feed: [
       { time: "just now", text: "Scout rented (7d pass · 35 USDC) -> Escrowed" },
-      { time: "2m ago", text: "Echo 502 error -> mark_used skipped -> Refunded 1 USDC" },
+      { time: "2m ago", text: "Echo sample failure -> simulated refund of 1 USDC" },
       { time: "14m ago", text: "AnchorWatch License (180 USDC) -> Approved 5★" }
     ]
   };
@@ -736,7 +736,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
           ? { ...p, firstUsedAtSecs: prev.simNowSecs }
           : p
       ),
-      feed: [{ time: "just now", text: `Oracle recorded mark_used for ${purchaseId}` }, ...prev.feed].slice(0, 12)
+      feed: [{ time: "just now", text: `Demo run recorded for ${purchaseId}` }, ...prev.feed].slice(0, 12)
     }));
   }, []);
 
@@ -747,7 +747,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
         p.id === purchaseId ? { ...p, failedAttempt: true } : p
       ),
       feed: [
-        { time: "just now", text: `Gateway 502 error -> mark_used skipped (refund eligible)` },
+        { time: "just now", text: `Sample agent failed -> demo refund remains available` },
         ...prev.feed
       ].slice(0, 12)
     }));

@@ -51,7 +51,7 @@ export default function AgentDetailPage() {
       return;
     }
     setCheckoutKind(null);
-    showToast(`Locked ${res.purchase?.amountUsdc} USDC in escrow for ${agent.name}.`);
+    showToast(`Demo checkout complete for ${agent.name}. No payment was sent.`);
     router.push("/purchases");
   };
 
@@ -86,7 +86,7 @@ export default function AgentDetailPage() {
               rel="noreferrer"
               className="text-[var(--identity)] hover:underline no-underline"
             >
-              View PDA on Devnet Explorer ↗
+              Sample listing · Devnet design
             </a>
           </div>
         </div>
@@ -125,18 +125,18 @@ export default function AgentDetailPage() {
           </div>
 
           <div className="vimsir-card p-5">
-            <h3 className="text-base font-semibold m-0 mb-3">How your payment is protected</h3>
+            <h3 className="text-base font-semibold m-0 mb-3">How payment protection is designed</h3>
             <div className="flex flex-col gap-2.5 text-[13.5px] text-[var(--text-2)]">
               <div>
-                <strong className="text-[var(--text)]">Escrow vault:</strong> USDC moves to PDA{" "}
+                <strong className="text-[var(--text)]">Escrow concept:</strong> In the planned live version, USDC would move to PDA{" "}
                 <code className="text-xs">[&quot;vault&quot;, purchase]</code>, never directly to the builder.
               </div>
               <div>
-                <strong className="text-[var(--text)]">First-use protection:</strong> Only the oracle records{" "}
+                <strong className="text-[var(--text)]">First-use protection:</strong> The live version records{" "}
                 <code className="text-xs">first_used_at</code> after a 200 OK response. Unused failing calls stay 100% refundable inside the trial window.
               </div>
               <div>
-                <strong className="text-[var(--text)]">Builder claim:</strong> If you neither approve nor refund before the window ends, the builder can call{" "}
+                <strong className="text-[var(--text)]">Builder claim:</strong> In the live version, if you neither approve nor refund before the window ends, the builder can call{" "}
                 <code className="text-xs">claim_after_window</code>.
               </div>
             </div>
@@ -205,7 +205,7 @@ export default function AgentDetailPage() {
             </div>
 
             <div className="flex justify-between items-baseline mb-3.5">
-              <span className="text-sm text-[var(--text-2)]">Total in escrow</span>
+              <span className="text-sm text-[var(--text-2)]">Simulated deposit</span>
               <strong className="font-mono-tech text-[22px]">
                 {agent.rentPriceUsdc > 0 ? `${rentTotal} USDC` : "Disabled"}
               </strong>
@@ -250,7 +250,7 @@ export default function AgentDetailPage() {
               Endpoint safety
             </div>
             <p className="text-[13px] text-[var(--text-2)] m-0">
-              URL stored in server-only <code className="text-xs">listing_secrets</code>. Gateway enforces HTTPS, private-IP blocking, 60s timeout, and HMAC signing.
+              In the live marketplace, builder endpoints will stay server-side and be checked by the gateway. This preview does not call this agent endpoint.
             </p>
           </div>
         </div>
@@ -268,7 +268,7 @@ export default function AgentDetailPage() {
             >
               ✕
             </button>
-            <h2 className="text-lg sm:text-xl font-semibold m-0 mb-1.5 pr-10">Confirm {checkoutKind} in Escrow</h2>
+            <h2 className="text-lg sm:text-xl font-semibold m-0 mb-1.5 pr-10">Confirm {checkoutKind} demo checkout</h2>
             <p className="text-[13px] text-[var(--text-2)] m-0 mb-4 break-words">
               {currentAccount
                 ? `${currentAccount.name} · Balance: ${currentAccount.usdcBalance.toFixed(2)} USDC`
@@ -291,7 +291,7 @@ export default function AgentDetailPage() {
                 </strong>
               </div>
               <div className="flex justify-between gap-2">
-                <span>Escrow deposit</span>
+                <span>Simulated checkout total</span>
                 <strong className="font-mono-tech">
                   {checkoutKind === "Rental" ? rentTotal : agent.buyPriceUsdc} USDC
                 </strong>
@@ -344,7 +344,7 @@ export default function AgentDetailPage() {
                   onClick={handleConfirmCheckout}
                   className="px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold"
                 >
-                  Sign purchase tx →
+                  Complete demo checkout →
                 </button>
               </div>
             )}

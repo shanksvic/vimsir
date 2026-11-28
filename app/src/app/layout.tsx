@@ -7,9 +7,9 @@ import { WalletContextProvider } from "../components/WalletContextProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vimsir — Rent or buy AI agents in USDC",
+  title: "Vimsir — Discover useful AI agents",
   description:
-    "Solana Devnet marketplace where builders list AI agents and buyers rent time passes or buy lifetime licenses in USDC with Anchor escrow."
+    "Discover focused AI agents built by independent creators. Explore the Vimsir interactive marketplace demo."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

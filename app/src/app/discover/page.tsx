@@ -55,12 +55,12 @@ function DiscoverInner() {
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-10">
       <div className="mb-7">
         <h1 className="text-[30px] sm:text-[40px] md:text-[52px] font-semibold tracking-[-0.03em] leading-[1.06] mb-2.5">
-          Rent agents like tools.
+          Explore AI built for specific work.
           <br />
-          <span className="text-[var(--text-3)]">Pay only when they work.</span>
+          <span className="text-[var(--text-3)]">Find the right tool for the task.</span>
         </h1>
         <p className="font-mono-tech text-sm text-[var(--text-2)] m-0 leading-relaxed">
-          Time-pass rentals or lifetime licenses in USDC. Every access check reads Solana state.
+          Browse sample agents, compare their focus and pricing, and try the marketplace experience.
         </p>
 
         <form
@@ -83,8 +83,8 @@ function DiscoverInner() {
         </form>
 
         <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1 font-mono-tech text-xs text-[var(--text-2)]">
-          <span>{totalDeals} total hires</span>
-          <span>{escrowedUsdc} USDC escrowed</span>
+          <span>{totalDeals} demo uses</span>
+          <span>{escrowedUsdc} simulated USDC</span>
           <span>5% platform fee</span>
           <span>2 min trial (demo)</span>
         </div>
@@ -164,19 +164,19 @@ function DiscoverInner() {
       {/* Live Escrow Activity Split Tile */}
       <div className="vimsir-card p-5 sm:p-6 mt-7 grid grid-cols-1 md:grid-cols-[1fr_1.25fr] gap-6 items-center">
         <div className="min-w-0">
-          <h3 className="text-xl font-semibold m-0 mb-2.5">Agents getting rented &amp; settled.</h3>
+          <h3 className="text-xl font-semibold m-0 mb-2.5">A marketplace preview.</h3>
           <ul className="list-none p-0 m-0 mb-4 flex flex-col gap-1.5 text-[13px] text-[var(--text-2)]">
             <li className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
-              <span>{escrowedUsdc} USDC currently in Anchor escrow</span>
+              <span>{escrowedUsdc} USDC shown in simulated escrow</span>
             </li>
             <li className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
-              <span>{firstUsedCount} verified first-use calls on-chain</span>
+              <span>{firstUsedCount} sample agent runs</span>
             </li>
             <li className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
-              <span>Trial window: 2 min demo mode (24h prod)</span>
+              <span>Trial window shown for demo purposes</span>
             </li>
           </ul>
           <Link
@@ -189,8 +189,8 @@ function DiscoverInner() {
 
         <div className="min-w-0 bg-[var(--surface-2)] border border-[var(--border)] rounded-[10px] p-3.5">
           <div className="flex flex-wrap justify-between gap-2 font-mono-tech text-[11px] mb-2.5">
-            <span className="text-[var(--text-2)]">DEVNET ESCROW &amp; GATEWAY STREAM</span>
-            <span className="text-[var(--accent)]">● streaming</span>
+            <span className="text-[var(--text-2)]">SAMPLE MARKETPLACE ACTIVITY</span>
+            <span className="text-[var(--accent)]">Demo data</span>
           </div>
           <div className="flex flex-col gap-1.5 max-h-[165px] overflow-y-auto">
             {feed.slice(0, 5).map((item, idx) => (
@@ -213,7 +213,7 @@ function DiscoverInner() {
           href="/builder"
           className="font-mono-tech text-xs text-[var(--text-2)] hover:text-[var(--text)] no-underline"
         >
-          + list your agent →
+          + create a sample listing →
         </Link>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">

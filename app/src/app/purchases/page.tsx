@@ -31,6 +31,7 @@ export default function PurchasesPage() {
   const [filter, setFilter] = useState<"All" | "In Trial" | "Active" | "Refunded" | "Expired">("All");
   const [invokeTarget, setInvokeTarget] = useState<PurchaseRecord | null>(null);
   const [invokeInput, setInvokeInput] = useState("{}");
+  const [scoutInput, setScoutInput] = useState({ sells: "", targets: "", location: "" });
   const [invokeRunning, setInvokeRunning] = useState(false);
   const [invokeTrace, setInvokeTrace] = useState<string[]>([]);
   const [invokeOutput, setInvokeOutput] = useState<{ ok: boolean; text: string } | null>(null);
@@ -88,6 +89,7 @@ export default function PurchasesPage() {
     const a = agents.find((x) => x.id === p.listingId);
     setInvokeTarget(p);
     setInvokeInput(JSON.stringify(a?.defaultInput || {}, null, 2));
+    setScoutInput({ sells: String(a?.defaultInput?.sells || ""), targets: String(a?.defaultInput?.targets || ""), location: String(a?.defaultInput?.location || "") });
     setInvokeTrace([]);
     setInvokeOutput(null);
   };
@@ -99,7 +101,7 @@ export default function PurchasesPage() {
 
     let parsed: Record<string, unknown>;
     try {
-      parsed = JSON.parse(invokeInput);
+      parsed = invokeTarget.listingId === "scout" ? scoutInput : JSON.parse(invokeInput);
     } catch {
       showToast("Enter valid JSON.");
       return;
@@ -108,9 +110,9 @@ export default function PurchasesPage() {
     setInvokeRunning(true);
     setInvokeOutput(null);
     setInvokeTrace([
-      `1. Wallet signature prepared (vimsir-invoke:${a.onchainPubkey})`,
-      `2. Checking Purchase PDA (${invokeTarget.kind}, ${invokeTarget.status})...`,
-      "3. Calling /api/agents/[id]/invoke -> private endpoint..."
+      `1. Checking your demo purchase...`,
+      `2. Checking simulated access (${invokeTarget.kind}, ${invokeTarget.status})...`,
+      "3. Running the demo agent..."
     ]);
 
     const res = await invokeAgentViaGateway({
@@ -126,17 +128,17 @@ export default function PurchasesPage() {
     if (res.ok) {
       markPurchaseUsed(invokeTarget.id);
       setInvokeTrace([
-        "✓ 1. Wallet signature verified",
-        `✓ 2. Purchase PDA access valid (${invokeTarget.kind})`,
-        `✓ 3. ${res.status} OK (${res.mode}) · Oracle recorded first_used_at`
+        "✓ Demo purchase confirmed",
+        `✓ Demo access confirmed (${invokeTarget.kind})`,
+        `✓ 3. ${res.status} OK (${res.mode}) · Demo usage was recorded`
       ]);
       setInvokeOutput({ ok: true, text: JSON.stringify(res.output, null, 2) });
     } else {
       markPurchaseFailed(invokeTarget.id);
       setInvokeTrace([
-        "✓ 1. Wallet signature verified",
-        `✓ 2. Purchase PDA access valid (${invokeTarget.kind})`,
-        `✕ 3. HTTP ${res.status} — oracle did NOT call mark_used (refund eligible)`
+        "✓ Demo purchase confirmed",
+        `✓ Demo access confirmed (${invokeTarget.kind})`,
+        `✕ 3. HTTP ${res.status} — no on-chain transaction was sent (demo mode)`
       ]);
       setInvokeOutput({ ok: false, text: res.error || "Upstream error" });
     }
@@ -148,7 +150,7 @@ export default function PurchasesPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight m-0 mb-1">My purchases</h1>
           <p className="font-mono-tech text-sm text-[var(--text-2)] m-0">
-            Invoke active agents through the gateway, approve payouts, or refund unused failures.
+            Try agents from your demo purchases and explore the approve and refund experience.
           </p>
         </div>
 
@@ -230,7 +232,7 @@ export default function PurchasesPage() {
                       <span>
                         {p.kind === "Rental" ? `${p.days}d pass` : "Lifetime"} · {p.amountUsdc} USDC ·{" "}
                         {p.firstUsedAtSecs > 0
-                          ? "Used on-chain"
+                          ? "Used in demo"
                           : p.failedAttempt
                           ? "Last call failed (unused)"
                           : "Unused"}
@@ -343,18 +345,31 @@ export default function PurchasesPage() {
               Gateway: {agents.find((a) => a.id === invokeTarget.listingId)?.name}
             </h2>
             <p className="font-mono-tech text-xs text-[var(--text-2)] m-0 mb-4 break-all">
-              POST /api/agents/{invokeTarget.listingId}/invoke · HMAC-signed · private endpoint
+{invokeTarget.listingId === "scout" ? "Scout · Gemini-powered demo · Verify suggestions before use" : "Sample agent · simulated demo flow"}
             </p>
 
-            <label className="block text-xs font-semibold text-[var(--text-2)] mb-1.5">
-              JSON Input
-            </label>
-            <textarea
-              rows={4}
-              value={invokeInput}
-              onChange={(e) => setInvokeInput(e.target.value)}
-              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-2.5 font-mono-tech text-xs mb-3 focus:outline-none focus:border-[var(--accent)]"
-            />
+            {invokeTarget.listingId === "scout" ? (
+              <>
+              <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                {([
+                  ["sells", "What do you offer?", "e.g. Website design"],
+                  ["targets", "Who do you want to reach?", "e.g. Independent dentists"],
+                  ["location", "Where should you focus?", "e.g. Lagos, Nigeria"]
+                ] as const).map(([key, label, placeholder]) => (
+                  <label key={key} className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--text-2)]">
+                    {label}
+                    <input value={scoutInput[key]} onChange={(event) => setScoutInput((current) => ({ ...current, [key]: event.target.value }))} placeholder={placeholder} maxLength={160} className="h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm font-normal" />
+                  </label>
+                ))}
+              </div>
+              <p className="mb-4 text-xs leading-5 text-[var(--text-3)]">Your brief is sent to Gemini to create the plan. Don’t include confidential information.</p>
+              </>
+            ) : (
+              <>
+                <label className="mb-1.5 block text-xs font-semibold text-[var(--text-2)]">Sample JSON input</label>
+                <textarea rows={4} value={invokeInput} onChange={(event) => setInvokeInput(event.target.value)} className="mb-3 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-3 font-mono-tech text-xs" />
+              </>
+            )}
 
             <button
               type="button"
@@ -362,7 +377,7 @@ export default function PurchasesPage() {
               onClick={runGateway}
               className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold disabled:opacity-50"
             >
-              {invokeRunning ? "Running via gateway..." : "Sign message & run →"}
+              {invokeRunning ? "Generating your plan..." : invokeTarget.listingId === "scout" ? "Run Scout with Gemini →" : "Run demo agent →"}
             </button>
 
             {invokeTrace.length > 0 && (

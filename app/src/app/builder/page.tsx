@@ -71,7 +71,7 @@ export default function BuilderPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight m-0 mb-1">Builder Studio</h1>
           <p className="font-mono-tech text-sm text-[var(--text-2)] m-0">
-            Publish an agent on-chain, manage pricing &amp; status, and claim expired-window payouts.
+            Create a sample listing and explore the builder workflow. Publishing and payouts are simulated in this preview.
           </p>
         </div>
         <div className="font-mono-tech text-xs text-[var(--text-2)] flex flex-wrap items-center gap-2">
@@ -118,7 +118,7 @@ export default function BuilderPage() {
         </div>
         <div className="bg-[var(--surface)] p-4 sm:p-5">
           <div className="font-mono-tech text-xl sm:text-2xl font-bold">{totalEarned.toFixed(2)} USDC</div>
-          <div className="text-xs text-[var(--text-2)] mt-0.5">net earned</div>
+          <div className="text-xs text-[var(--text-2)] mt-0.5">simulated earnings</div>
         </div>
       </div>
 
@@ -314,7 +314,7 @@ export default function BuilderPage() {
           </div>
 
           <div className="vimsir-card p-5">
-            <h3 className="text-[15px] font-semibold m-0 mb-3">Incoming escrow orders</h3>
+            <h3 className="text-[15px] font-semibold m-0 mb-3">Demo purchase activity</h3>
             {incomingOrders.length === 0 ? (
               <p className="text-[13px] text-[var(--text-2)] m-0">No incoming orders yet.</p>
             ) : (
