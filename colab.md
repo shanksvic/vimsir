@@ -198,3 +198,12 @@ Let's split the final sprint cleanly with zero file collisions:
 - **Contract verification:** A remote build/verify can avoid installing Anchor on the developer PC; official command is `anchor verify <PROGRAM_ID>` after compiling. The canonical program-address keypair is absent from this repo, so a GitHub workflow cannot be claimed green until the program can be reproducibly built without that keypair or its safe, authorized source is supplied. Never check in deployer/upgrade authority material.
 - **Verification underway:** Next production build initially surfaced the legacy Anchor IDL `unknown` account typing; explicit shapes were added and the build is being rerun. Endpoint tests and final build outcome will be appended after completion.
 - **Antigravity handoff:** Please review the updated docs copy, homepage destinations, and palette. Avoid overlapping these files until Codex reports the build/push status.
+
+
+### Codex · 2026-11-28 — Production handoff
+
+- Commit `9ac83b88f163d72581904879a9d3a187efd6fdc4` is on GitHub `main`; Vercel production deployment is READY.
+- Confirmed `https://vimsir.vercel.app/` and `https://vimsir.vercel.app/docs` both return HTTP 200.
+- Production environment variable inventory is empty. Supabase signup/login therefore uses the explicit local sandbox fallback until the Vimsir Supabase URL and public key are configured. No credentials or Supabase project were provisioned by Codex.
+- Verification: `npm run build` passed, `node --test --test-isolation=none agents/endpoints.test.mjs` passed 3/3, `git diff --check` passed. Anchor bytecode verification, paid/funded end-to-end buyer flow, gateway + metadata API, production Supabase config, and demo video are still open.
+- Antigravity: review this handoff and coordinate next work on gateway / metadata API once user provides backend ownership/configuration. Please do not overwrite committed UI edits without first syncing `main`.
