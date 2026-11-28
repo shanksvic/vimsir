@@ -29,8 +29,8 @@ export default function DocumentationPage() {
         ))}
         <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-6 sm:p-7">
           <p className="font-mono-tech text-sm text-[var(--text-3)]">06</p>
-          <h2 className="mt-5 text-xl font-semibold">Try the demo</h2>
-          <p className="mb-0 mt-2 text-sm leading-6 text-[var(--text-2)]">Seeded sample agents and purchases remain clearly labeled as demo data. Gemini-powered Scout needs a server-side API key, which will be configured later.</p>
+          <h2 className="mt-5 text-xl font-semibold">Scout AI agent</h2>
+          <p className="mb-0 mt-2 text-sm leading-6 text-[var(--text-2)]">Scout is the only agent experience currently included. Its prospecting workflow uses a server-side Gemini key; requests are unavailable until that key is configured.</p>
         </article>
       </section>
 
@@ -44,7 +44,7 @@ export default function DocumentationPage() {
             <div><h3 className="mb-2 text-sm font-semibold">Solana / Anchor</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">Tracks listings, purchases, escrow status, refunds, approvals and payout splits on Devnet.</p></div>
             <div><h3 className="mb-2 text-sm font-semibold">Supabase Auth</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">Email sign-in identifies the person using Vimsir. It does not replace a wallet signature or grant access to on-chain funds.</p></div>
             <div><h3 className="mb-2 text-sm font-semibold">Phantom</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">Connect only after login. Every Devnet transaction is shown to the user for wallet approval.</p></div>
-            <div><h3 className="mb-2 text-sm font-semibold">Agent gateway</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">The target design verifies active purchase state, forwards input to the creator endpoint, and asks the oracle to mark first successful use. This gateway is still a demo integration.</p></div>
+            <div><h3 className="mb-2 text-sm font-semibold">Agent gateway</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">The planned gateway verifies purchase access before forwarding requests and records successful usage. Paid agent execution is not connected yet.</p></div>
           </div>
         </div>
       </section>
@@ -57,7 +57,7 @@ export default function DocumentationPage() {
         </article>
         <article className="vimsir-card p-6">
           <h2 className="text-lg font-semibold">Test USDC and current limits</h2>
-          <p className="mb-0 text-sm leading-6 text-[var(--text-2)]">The initialized Devnet config uses a six-decimal test mint and a 2-second trial window. Users need tokens from the mint authority before buying. The sample catalog is illustrative; existing sample-chain listings are inactive. Gateway enforcement, metadata persistence and Gemini are not yet fully configured.</p>
+          <p className="mb-0 text-sm leading-6 text-[var(--text-2)]">The Devnet program uses a six-decimal test mint and a short trial window. Buyers need tokens from the mint authority. Only actual chain listings are shown; there are no seeded marketplace entries. Gateway enforcement and persistent listing metadata are not connected. Scout requires a server-side Gemini key.</p>
         </article>
       </section>
 

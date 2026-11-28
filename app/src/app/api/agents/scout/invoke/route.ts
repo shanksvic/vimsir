@@ -16,11 +16,11 @@ export async function POST(request: Request) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > MAX_BODY_BYTES) return errorResponse(413, "Please shorten the request and try again.");
 
-  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local-demo";
+  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown-client";
   const now = Date.now();
   const usage = requestCounts.get(address);
   if (usage && usage.resetAt > now && usage.count >= MAX_REQUESTS_PER_WINDOW) {
-    return errorResponse(429, "Scout demo limit reached. Please try again in a minute.");
+    return errorResponse(429, "Scout request limit reached. Please try again in a minute.");
   }
   requestCounts.set(address, usage && usage.resetAt > now ? { ...usage, count: usage.count + 1 } : { count: 1, resetAt: now + WINDOW_MS });
   if (requestCounts.size > 500) {
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   if (!/^[a-zA-Z0-9._-]+$/.test(model)) return errorResponse(500, "The configured Gemini model name is invalid.");
 
   const systemInstruction = [
-    "You are Scout, a careful B2B prospecting planner in a marketplace demo.",
+    "You are Scout, a careful B2B prospecting planner.",
     "Create a practical plan for finding and qualifying prospects from the user's offer, target audience, and location.",
     "Do not claim that you searched the live web, verified businesses, or found real companies. You have no browsing tools.",
     "Do not invent business names, contact details, website status, or factual company claims.",

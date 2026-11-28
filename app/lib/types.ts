@@ -33,7 +33,6 @@ export interface AgentListing {
   ratingSum: number;
   ratingCount: number;
   totalEarnedUsdc: number;
-  failsDemo?: boolean;
   reviews: AgentReview[];
 }
 
@@ -67,23 +66,13 @@ export interface AuthUserProfile {
   role: UserRole;
   isOrg: boolean;
   walletAddress?: string | null;
-  source: "supabase" | "demo";
-}
-
-export interface DemoAccount {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  isOrg: boolean;
-  wallet: string;
-  usdcBalance: number;
+  source: "supabase";
 }
 
 export interface GatewayInvokeResult {
   ok: boolean;
   status: number;
-  mode: "live" | "demo";
+  mode: "live";
   output?: unknown;
   error?: string;
   markUsedTx?: string;

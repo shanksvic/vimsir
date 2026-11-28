@@ -731,6 +731,28 @@
         "Record and upload the demo video under three minutes."
       ],
       "notes": "Production commit 9ac83b8 was READY on Vercel at handoff. Root and /docs routes returned HTTP 200. Build pass, endpoint tests 3/3. Gemini intentionally deferred."
+    },
+    {
+      "date": "2026-11-28",
+      "agent": "Codex",
+      "summary": "Removed marketplace demo fixtures and simulated flows, retaining Scout as the sole first-party agent experience.",
+      "changes": [
+        "Deleted standalone demo prototype and broken-agent fixture; renamed Gemini route to /api/agents/scout/invoke.",
+        "Removed seeded accounts, sample listings/purchases, fake balances, and simulated transaction fallbacks.",
+        "Updated landing, discovery, agent, auth, builder, purchases, docs, header, README, DEV_PLAN, and colab.md to describe the real current state."
+      ],
+      "verification": [
+        "npm run build passed",
+        "node --test --test-isolation=none agents/endpoints.test.mjs passed 2/2",
+        "git diff --check passed"
+      ],
+      "limitations": [
+        "Supabase Auth unavailable until public project URL and anon key are configured in Vercel.",
+        "Scout requests require server-side GEMINI_API_KEY.",
+        "Marketplace metadata persistence and paid agent gateway are not connected.",
+        "Demo video remains outstanding."
+      ],
+      "publication": "Commit and deployment status pending."
     }
   ]
 }

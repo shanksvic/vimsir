@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { signBody, startAgentServer } from "./shared/endpoint-server.mjs";
 import { analyzeLeadResults, createScoutHandler } from "./scout/server.mjs";
-import { createBrokenHandler } from "./broken/server.mjs";
 
 async function postSigned(port, bodyObj, secret, overrideSig) {
   const raw = JSON.stringify(bodyObj);
@@ -16,30 +15,6 @@ async function postSigned(port, bodyObj, secret, overrideSig) {
   });
   return { status: res.status, json: await res.json() };
 }
-
-test("broken agent verifies HMAC and always returns 502", async () => {
-  const secret = "broken-secret-123";
-  const { server, port } = await startAgentServer({
-    name: "broken",
-    port: 0,
-    secret,
-    handler: createBrokenHandler()
-  });
-
-  try {
-    const missingSig = await postSigned(port, { purchase: "pur_1", input: {} }, secret, null);
-    assert.equal(missingSig.status, 401);
-
-    const badSig = await postSigned(port, { purchase: "pur_1", input: {} }, secret, "deadbeef");
-    assert.equal(badSig.status, 401);
-
-    const valid = await postSigned(port, { purchase: "pur_1", input: { ping: 1 } }, secret);
-    assert.equal(valid.status, 502);
-    assert.match(valid.json.error, /broken agent failure/i);
-  } finally {
-    server.close();
-  }
-});
 
 test("scout agent ranks leads, flags weak/directory sites, and enforces contract", async () => {
   const secret = "scout-secret-456";

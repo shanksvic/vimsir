@@ -8,242 +8,28 @@ import { useVimsir } from "../../components/VimsirProvider";
 
 function DiscoverInner() {
   const params = useSearchParams();
-  const { agents, purchases, feed } = useVimsir();
-
+  const { agents } = useVimsir();
   const [query, setQuery] = useState(params.get("q") || "");
   const [cat, setCat] = useState("All");
-  const [trust, setTrust] = useState<"All" | "Verified" | "License">("All");
-  const [sort, setSort] = useState<"popular" | "rating" | "rent_asc">("popular");
-
-  const activeAgents = useMemo(() => agents.filter((a) => a.active), [agents]);
-  const categories = ["All", "Lead Gen", "Security", "Sales", "Dev Tools", "Demo"];
-
+  const activeAgents = useMemo(() => agents.filter((agent) => agent.active), [agents]);
+  const categories = ["All", ...Array.from(new Set(activeAgents.map((agent) => agent.category))).sort()];
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = activeAgents.filter((a) => {
-      if (cat !== "All" && a.category !== cat) return false;
-      if (trust === "Verified" && !a.verified) return false;
-      if (trust === "License" && a.buyPriceUsdc <= 0) return false;
-      if (q && !`${a.name} ${a.shortDesc} ${a.category} ${a.builderName}`.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
-
-    if (sort === "popular") {
-      return [...list].sort(
-        (a, b) => b.rentalsCount + b.licensesCount - (a.rentalsCount + a.licensesCount)
-      );
-    }
-    if (sort === "rating") {
-      return [...list].sort((a, b) => {
-        const ra = a.ratingCount ? a.ratingSum / a.ratingCount : 0;
-        const rb = b.ratingCount ? b.ratingSum / b.ratingCount : 0;
-        return rb - ra;
-      });
-    }
-    return [...list].sort((a, b) => (a.rentPriceUsdc || 9999) - (b.rentPriceUsdc || 9999));
-  }, [activeAgents, cat, trust, query, sort]);
-
-  const totalDeals = agents.reduce((s, a) => s + a.rentalsCount + a.licensesCount, 0);
-  const escrowedUsdc = purchases
-    .filter((p) => p.status === "Escrowed")
-    .reduce((s, p) => s + p.amountUsdc, 0);
-  const firstUsedCount = purchases.filter((p) => p.firstUsedAtSecs > 0).length;
+    return activeAgents.filter((agent) => (cat === "All" || agent.category === cat) && (!q || `${agent.name} ${agent.shortDesc} ${agent.category} ${agent.builderName}`.toLowerCase().includes(q)));
+  }, [activeAgents, cat, query]);
 
   return (
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-12 py-8 sm:py-10">
-      <div className="mb-7">
-        <h1 className="text-[30px] sm:text-[40px] md:text-[52px] font-semibold tracking-[-0.03em] leading-[1.06] mb-2.5">
-          Explore AI built for specific work.
-          <br />
-          <span className="text-[var(--text-3)]">Find the right tool for the task.</span>
-        </h1>
-        <p className="font-mono-tech text-sm text-[var(--text-2)] m-0 leading-relaxed">
-          Browse sample agents, compare their focus and pricing, and try the marketplace experience.
-        </p>
-
-        <form
-          onSubmit={(e) => e.preventDefault()}
-          className="mt-5 flex flex-col sm:flex-row gap-2.5 max-w-[720px]"
-        >
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search agents, capabilities, or builders..."
-            className="w-full sm:flex-1 h-11 px-3.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] text-sm focus:outline-none focus:border-[var(--accent)]"
-          />
-          <button
-            type="submit"
-            className="w-full sm:w-auto px-4 h-11 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold whitespace-nowrap"
-          >
-            Find an agent
-          </button>
-        </form>
-
-        <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1 font-mono-tech text-xs text-[var(--text-2)]">
-          <span>{totalDeals} demo uses</span>
-          <span>{escrowedUsdc} simulated USDC</span>
-          <span>5% platform fee</span>
-          <span>2 min trial (demo)</span>
-        </div>
+      <div className="mb-8"><p className="mb-3 text-xs font-semibold uppercase tracking-[.2em] text-[var(--accent)]">Vimsir marketplace</p><h1 className="text-[30px] sm:text-[40px] md:text-[52px] font-semibold tracking-[-.05em] leading-[1.06] mb-3">Agents for focused work.</h1><p className="max-w-2xl text-sm leading-6 text-[var(--text-2)]">Search currently available agents. Each listing links to its interface and on-chain terms.</p>
+        <form onSubmit={(event) => event.preventDefault()} className="mt-5 flex flex-col sm:flex-row gap-2.5 max-w-[720px]"><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search agents, capabilities, or builders" className="w-full sm:flex-1 h-11 px-3.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] text-sm focus:outline-none focus:border-[var(--accent)]" /><button type="submit" className="w-full sm:w-auto px-4 h-11 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold">Search</button></form>
       </div>
-
-      {/* Filters */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 py-3.5 border-t border-[var(--border)] mb-4">
-        <div className="flex flex-wrap gap-1.5">
-          {categories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCat(c)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                cat === c
-                  ? "bg-[var(--text)] text-[var(--bg)] border-[var(--text)]"
-                  : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)] hover:text-[var(--text)]"
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "All", label: "Any listing" },
-              { id: "Verified", label: "Verified" },
-              { id: "License", label: "Lifetime license" }
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTrust(t.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                trust === t.id
-                  ? "bg-[var(--text)] text-[var(--bg)] border-[var(--text)]"
-                  : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)] hover:text-[var(--text)]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-
-          <label className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-[var(--text-2)]">
-            <span>sort:</span>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as "popular" | "rating" | "rent_asc")}
-              className="bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs"
-            >
-              <option value="popular">Most hired</option>
-              <option value="rating">Top rated</option>
-              <option value="rent_asc">Lowest rent</option>
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="text-xl font-semibold m-0">Top agents</h2>
-        <span className="font-mono-tech text-xs text-[var(--text-2)]">{filtered.length} matching</span>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filtered.length ? (
-          filtered.map((agent) => <AgentCard key={agent.id} agent={agent} />)
-        ) : (
-          <div className="vimsir-card p-5 text-sm text-[var(--text-2)]">
-            No agents match those filters.
-          </div>
-        )}
-      </div>
-
-      {/* Live Escrow Activity Split Tile */}
-      <div className="vimsir-card p-5 sm:p-6 mt-7 grid grid-cols-1 md:grid-cols-[1fr_1.25fr] gap-6 items-center">
-        <div className="min-w-0">
-          <h3 className="text-xl font-semibold m-0 mb-2.5">A marketplace preview.</h3>
-          <ul className="list-none p-0 m-0 mb-4 flex flex-col gap-1.5 text-[13px] text-[var(--text-2)]">
-            <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
-              <span>{escrowedUsdc} USDC shown in simulated escrow</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
-              <span>{firstUsedCount} sample agent runs</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" />
-              <span>Trial window shown for demo purposes</span>
-            </li>
-          </ul>
-          <Link
-            href="/purchases"
-            className="inline-block px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] text-xs font-medium no-underline text-[var(--text)] hover:border-[var(--accent)]"
-          >
-            Open My Purchases →
-          </Link>
-        </div>
-
-        <div className="min-w-0 bg-[var(--surface-2)] border border-[var(--border)] rounded-[10px] p-3.5">
-          <div className="flex flex-wrap justify-between gap-2 font-mono-tech text-[11px] mb-2.5">
-            <span className="text-[var(--text-2)]">SAMPLE MARKETPLACE ACTIVITY</span>
-            <span className="text-[var(--accent)]">Demo data</span>
-          </div>
-          <div className="flex flex-col gap-1.5 max-h-[165px] overflow-y-auto">
-            {feed.slice(0, 5).map((item, idx) => (
-              <div
-                key={idx}
-                className="bg-[var(--surface)] border border-[var(--border)] rounded-md px-2.5 py-1.5 font-mono-tech text-[11.5px] flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-2"
-              >
-                <span className="break-words">{item.text}</span>
-                <span className="text-[var(--text-2)] shrink-0">{item.time}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Recently Listed */}
-      <div className="flex items-baseline justify-between mt-9 mb-4">
-        <h2 className="text-xl font-semibold m-0">Recently listed</h2>
-        <Link
-          href="/builder"
-          className="font-mono-tech text-xs text-[var(--text-2)] hover:text-[var(--text)] no-underline"
-        >
-          + create a sample listing →
-        </Link>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {activeAgents.slice(0, 3).map((a) => (
-          <Link
-            key={a.id}
-            href={`/agents/${a.id}`}
-            className="vimsir-card vimsir-card-hover p-3.5 flex items-center gap-3 no-underline text-inherit min-w-0"
-          >
-            <div className="w-8 h-8 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center font-bold text-sm shrink-0">
-              {a.letter}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold truncate">{a.name}</div>
-              <div className="text-[11.5px] text-[var(--text-2)] truncate">{a.shortDesc}</div>
-            </div>
-            <span className="font-mono-tech text-xs font-bold shrink-0">
-              {a.rentPriceUsdc > 0 ? `${a.rentPriceUsdc}u/d` : `${a.buyPriceUsdc}u`}
-            </span>
-          </Link>
-        ))}
-      </div>
+      <div className="flex flex-wrap gap-1.5 border-t border-[var(--border)] py-4 mb-5">{categories.map((category) => <button key={category} type="button" onClick={() => setCat(category)} className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${cat === category ? "bg-[var(--text)] text-[var(--bg)] border-[var(--text)]" : "bg-[var(--surface)] text-[var(--text-2)] border-[var(--border)] hover:text-[var(--text)]"}`}>{category}</button>)}</div>
+      <div className="flex items-baseline justify-between mb-4"><h2 className="text-xl font-semibold m-0">Available agents</h2><span className="font-mono-tech text-xs text-[var(--text-2)]">{filtered.length} listed</span></div>
+      {filtered.length ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{filtered.map((agent) => <AgentCard key={agent.id} agent={agent} />)}</div> : <div className="vimsir-card p-6"><p className="m-0 text-sm text-[var(--text-2)]">No available agent matches your search.</p><Link href="/docs" className="mt-3 inline-flex text-sm font-semibold text-[var(--accent)] no-underline">Read how Vimsir listings work →</Link></div>}
     </div>
   );
 }
 
 export default function DiscoverPage() {
-  return (
-    <Suspense fallback={<div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10 text-sm text-[var(--text-2)]">Loading marketplace...</div>}>
-      <DiscoverInner />
-    </Suspense>
-  );
+  return <Suspense fallback={<div className="max-w-[1240px] mx-auto px-5 md:px-12 py-10 text-sm text-[var(--text-2)]">Loading marketplace…</div>}><DiscoverInner /></Suspense>;
 }

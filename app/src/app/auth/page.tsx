@@ -11,480 +11,53 @@ import type { UserRole } from "../../../lib/types";
 export default function AuthPage() {
   const router = useRouter();
   const wallet = useWallet();
-  const {
-    supabaseConfigured,
-    authLoading,
-    authUser,
-    accounts,
-    agents,
-    feed,
-    switchAccount,
-    signInWithEmail,
-    signUpWithEmail,
-    signOut,
-    linkWalletToAccount,
-    showToast
-  } = useVimsir();
-
+  const { supabaseConfigured, authLoading, authUser, signInWithEmail, signUpWithEmail, signOut, linkWalletToAccount, showToast } = useVimsir();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [siEmail, setSiEmail] = useState("");
-  const [siPassword, setSiPassword] = useState("");
-  const [suName, setSuName] = useState("");
-  const [suEmail, setSuEmail] = useState("");
-  const [suPassword, setSuPassword] = useState("");
-  const [suRole, setSuRole] = useState<UserRole>("Buyer");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<UserRole>("Buyer");
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
-  const [sandboxOpen, setSandboxOpen] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const totalDeals = agents.reduce((s, a) => s + a.rentalsCount + a.licensesCount, 0);
-
-  const handleSignInEmail = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setInfoMsg(null);
-    setSubmitting(true);
-
-    const res = await signInWithEmail(siEmail, siPassword);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setError(null); setNotice(null); setSubmitting(true);
+    const result = mode === "signin"
+      ? await signInWithEmail(email, password)
+      : await signUpWithEmail({ name, email, password, role });
     setSubmitting(false);
-
-    if (!res.ok) {
-      setErrorMsg(res.error || "Unable to sign in. Check your email and password.");
-      return;
+    if (!result.ok) { setError(result.error || "Authentication failed."); return; }
+    if (mode === "signup" && result.needsConfirmation) {
+      setNotice(`Account created for ${email}. Confirm your email, then sign in.`);
+      setMode("signin"); setPassword(""); return;
     }
-
-    showToast(`Signed in as ${res.user?.name || siEmail}`);
-    router.push(res.user?.isOrg ? "/builder" : "/discover");
+    showToast(mode === "signin" ? "Signed in." : "Account created.");
+    router.push(result.user?.isOrg ? "/builder" : "/discover");
   };
 
-  const handleSignUp = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setInfoMsg(null);
-
-    if (suPassword.length < 6) {
-      setErrorMsg("Password must be at least 6 characters.");
-      return;
-    }
-
-    setSubmitting(true);
-    const res = await signUpWithEmail({
-      name: suName,
-      email: suEmail,
-      password: suPassword,
-      role: suRole
-    });
-    setSubmitting(false);
-
-    if (!res.ok) {
-      setErrorMsg(res.error || "Could not create account.");
-      return;
-    }
-
-    if (res.needsConfirmation) {
-      setInfoMsg(
-        `Account created for ${suEmail}. Check your inbox to confirm your email address, then sign in.`
-      );
-      setMode("signin");
-      setSiEmail(suEmail);
-      setSiPassword("");
-      return;
-    }
-
-    showToast(`Welcome to Vimsir, ${res.user?.name || suName}!`);
-    router.push(suRole === "Builder" ? "/builder" : "/discover");
-  };
-
-  return (
-    <div className="min-h-[calc(100vh-56px)] grid grid-cols-1 lg:grid-cols-2">
-      {/* Left Form Panel */}
-      <div className="bg-[var(--bg)] px-4 sm:px-6 py-8 sm:py-10 flex items-center justify-center min-w-0">
-        <div className="w-full max-w-[420px]">
-          <Link
-            href="/discover"
-            className="inline-block mb-4 font-mono-tech text-xs text-[var(--text-2)] hover:text-[var(--text)] no-underline"
-          >
-            ← back to discover
-          </Link>
-
-          {authLoading ? (
-            <div className="vimsir-card p-6 text-sm text-[var(--text-2)]">
-              Checking active session...
-            </div>
-          ) : authUser ? (
-            <div className="vimsir-card p-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <span
-                  className={`w-10 h-10 flex items-center justify-center font-bold text-sm ${
-                    authUser.isOrg
-                      ? "rounded-xl bg-[#ede9fe] text-[#5b21b6]"
-                      : "rounded-full bg-[var(--accent-bg)] text-[var(--accent-ink-dark)]"
-                  }`}
-                >
-                  {authUser.name.charAt(0).toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                  <div className="text-base font-semibold truncate">{authUser.name}</div>
-                  <div className="font-mono-tech text-xs text-[var(--text-2)] truncate">
-                    {authUser.email} · {authUser.role}
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-[var(--surface-2)] border border-[var(--border)] p-3.5 flex flex-col gap-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono-tech text-[var(--text-2)]">AUTH SESSION</span>
-                  <span className="font-mono-tech font-semibold text-[var(--verified)]">
-                    {authUser.source === "supabase" ? "Supabase Auth" : "Local Sandbox"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs gap-2">
-                  <span className="font-mono-tech text-[var(--text-2)]">PHANTOM WALLET</span>
-                  <span className="font-mono-tech truncate">
-                    {wallet.publicKey
-                      ? `${wallet.publicKey.toBase58().slice(0, 4)}...${wallet.publicKey.toBase58().slice(-4)}`
-                      : authUser.walletAddress
-                      ? `${authUser.walletAddress.slice(0, 4)}...${authUser.walletAddress.slice(-4)}`
-                      : "Not connected"}
-                  </span>
-                </div>
-                {wallet.publicKey && authUser.source === "supabase" && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await linkWalletToAccount();
-                      showToast(res.ok ? "Phantom wallet saved to your profile." : res.error || "Failed to link wallet.");
-                    }}
-                    className="mt-1 w-full py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium hover:bg-[var(--bg)]"
-                  >
-                    Save connected wallet to account
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <WalletMultiButton />
-                <Link
-                  href={authUser.isOrg ? "/builder" : "/purchases"}
-                  className="px-3.5 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold no-underline"
-                >
-                  {authUser.isOrg ? "Open Builder Studio →" : "Open My Purchases →"}
-                </Link>
-              </div>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  await signOut();
-                  showToast("Signed out.");
-                }}
-                className="w-full py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-2)] text-xs font-medium text-[var(--danger)]"
-              >
-                Sign out
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-1 bg-[var(--surface-2)] border border-[var(--border)] rounded-[9px] p-1 mb-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signin");
-                    setErrorMsg(null);
-                  }}
-                  className={`py-1.5 rounded-md text-[13px] font-semibold ${
-                    mode === "signin"
-                      ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
-                      : "text-[var(--text-2)]"
-                  }`}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signup");
-                    setErrorMsg(null);
-                  }}
-                  className={`py-1.5 rounded-md text-[13px] font-semibold ${
-                    mode === "signup"
-                      ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
-                      : "text-[var(--text-2)]"
-                  }`}
-                >
-                  Create account
-                </button>
-              </div>
-
-              {errorMsg && (
-                <div
-                  role="alert"
-                  className="mb-4 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs text-[var(--danger)]"
-                >
-                  {errorMsg}
-                </div>
-              )}
-
-              {infoMsg && (
-                <div
-                  role="status"
-                  className="mb-4 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-bg)] px-3.5 py-2.5 text-xs text-[var(--accent-ink-dark)]"
-                >
-                  {infoMsg}
-                </div>
-              )}
-
-              {mode === "signin" ? (
-                <>
-                  <h1 className="text-2xl font-semibold tracking-tight m-0 mb-1.5">Sign in to Vimsir</h1>
-                  <p className="text-[13.5px] text-[var(--text-2)] m-0 mb-4">
-                    Access your purchases, agent listings, and Devnet checkout. Connect Phantom anytime for on-chain signing.
-                  </p>
-
-                  <form onSubmit={handleSignInEmail} className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="signin-email" className="text-xs font-semibold text-[var(--text-2)]">
-                        Email
-                      </label>
-                      <input
-                        id="signin-email"
-                        type="email"
-                        required
-                        autoComplete="email"
-                        value={siEmail}
-                        onChange={(e) => setSiEmail(e.target.value)}
-                        placeholder="you@company.com"
-                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="signin-password" className="text-xs font-semibold text-[var(--text-2)]">
-                        Password
-                      </label>
-                      <input
-                        id="signin-password"
-                        type="password"
-                        required
-                        autoComplete="current-password"
-                        value={siPassword}
-                        onChange={(e) => setSiPassword(e.target.value)}
-                        placeholder="Enter your password"
-                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full py-2.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold disabled:opacity-50"
-                    >
-                      {submitting ? "Signing in..." : "Sign in →"}
-                    </button>
-                  </form>
-                </>
-              ) : (
-                <>
-                  <h1 className="text-2xl font-semibold tracking-tight m-0 mb-1.5">Create your Vimsir account</h1>
-                  <p className="text-[13.5px] text-[var(--text-2)] m-0 mb-4">
-                    Choose a Buyer or Agent Builder profile. You can link your Phantom wallet after signing in.
-                  </p>
-
-                  <form onSubmit={handleSignUp} className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="signup-name" className="text-xs font-semibold text-[var(--text-2)]">
-                        Display name
-                      </label>
-                      <input
-                        id="signup-name"
-                        type="text"
-                        required
-                        autoComplete="name"
-                        value={suName}
-                        onChange={(e) => setSuName(e.target.value)}
-                        placeholder="e.g. Ada Obi"
-                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="signup-email" className="text-xs font-semibold text-[var(--text-2)]">
-                        Email
-                      </label>
-                      <input
-                        id="signup-email"
-                        type="email"
-                        required
-                        autoComplete="email"
-                        value={suEmail}
-                        onChange={(e) => setSuEmail(e.target.value)}
-                        placeholder="ada@studio.dev"
-                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="signup-password" className="text-xs font-semibold text-[var(--text-2)]">
-                        Password (min 6 characters)
-                      </label>
-                      <input
-                        id="signup-password"
-                        type="password"
-                        required
-                        minLength={6}
-                        autoComplete="new-password"
-                        value={suPassword}
-                        onChange={(e) => setSuPassword(e.target.value)}
-                        placeholder="Create a strong password"
-                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="signup-role" className="text-xs font-semibold text-[var(--text-2)]">
-                        Account role
-                      </label>
-                      <select
-                        id="signup-role"
-                        value={suRole}
-                        onChange={(e) => setSuRole(e.target.value as UserRole)}
-                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
-                      >
-                        <option value="Buyer">Buyer · Rent &amp; license agents</option>
-                        <option value="Builder">Builder · List &amp; monetize agents</option>
-                      </select>
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full py-2.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-semibold disabled:opacity-50"
-                    >
-                      {submitting ? "Creating account..." : "Create account →"}
-                    </button>
-                  </form>
-                </>
-              )}
-
-              {!supabaseConfigured && (
-                <div className="mt-5 border-t border-[var(--border)] pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setSandboxOpen((v) => !v)}
-                    className="w-full flex items-center justify-between font-mono-tech text-[11px] text-[var(--text-2)] hover:text-[var(--text)]"
-                  >
-                    <span>LOCAL SANDBOX FALLBACK (NO SUPABASE ENV)</span>
-                    <span>{sandboxOpen ? "−" : "+"}</span>
-                  </button>
-
-                  {sandboxOpen && (
-                    <div className="mt-2.5 flex flex-col gap-2">
-                      {accounts.map((acc) => (
-                        <button
-                          key={acc.id}
-                          type="button"
-                          onClick={() => {
-                            switchAccount(acc.id);
-                            showToast(`Signed in to local sandbox as ${acc.name}`);
-                            router.push(acc.isOrg ? "/builder" : "/discover");
-                          }}
-                          className="w-full vimsir-card px-3.5 py-2.5 flex items-center justify-between text-left hover:border-[var(--accent)]"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={`w-7 h-7 flex items-center justify-center font-bold text-xs ${
-                                acc.isOrg
-                                  ? "rounded-lg bg-[#ede9fe] text-[#5b21b6]"
-                                  : "rounded-full bg-[var(--accent-bg)] text-[var(--accent-ink-dark)]"
-                              }`}
-                            >
-                              {acc.name.charAt(0)}
-                            </span>
-                            <div>
-                              <div className="text-[13px] font-semibold leading-tight">{acc.name}</div>
-                              <div className="font-mono-tech text-[11px] text-[var(--text-2)]">
-                                {acc.email} · {acc.role}
-                              </div>
-                            </div>
-                          </div>
-                          <span className="font-mono-tech text-xs font-bold text-[var(--accent)]">
-                            {acc.usdcBalance.toFixed(0)} USDC →
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
-          <div className="mt-5 flex items-center gap-2 font-mono-tech text-[11px] text-[var(--text-2)]">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                supabaseConfigured ? "bg-[#10b981]" : "bg-[#f59e0b]"
-              }`}
-            />
-            <span>
-              {supabaseConfigured
-                ? "Supabase Auth connected · Solana Devnet Phantom supported"
-                : "Local sandbox auth · Add NEXT_PUBLIC_SUPABASE_* in .env.local for live auth"}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Dark Streaming Panel */}
-      <div className="relative bg-[#0f0f12] text-[#fafafa] border-t lg:border-t-0 lg:border-l border-[var(--border)] px-5 sm:px-8 py-10 sm:py-12 flex items-center justify-center overflow-hidden min-w-0">
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
-            backgroundSize: "40px 40px"
-          }}
-        />
-        <div className="relative z-10 max-w-[460px] w-full">
-          <h2 className="text-2xl sm:text-[28px] leading-[1.15] font-semibold tracking-tight m-0 mb-3.5">
-            Rent AI agents or monetize your own endpoints.
-          </h2>
-          <ul className="pl-4 m-0 mb-5 text-[#a1a1aa] text-[13.5px] flex flex-col gap-2">
-            <li>
-              <strong className="text-[#fafafa]">Account + Wallet security:</strong> Supabase manages your profile &amp; purchases; Phantom signs Solana transactions.
-            </li>
-            <li>
-              <strong className="text-[#fafafa]">Trustless access:</strong> gateway verifies wallet signature and on-chain Purchase PDA before every call.
-            </li>
-            <li>
-              <strong className="text-[#fafafa]">Zero-risk trial:</strong> unused failing agents stay 100% refundable inside the escrow trial window.
-            </li>
-          </ul>
-
-          <div className="bg-[#111113] border border-[#27272a] rounded-xl p-3.5 mb-4">
-            <div className="flex justify-between font-mono-tech text-[11px] mb-2.5">
-              <span className="text-[#a1a1aa]">LIVE · MARKETPLACE FEED</span>
-              <span className="text-[#10b981]">● streaming</span>
-            </div>
-            <div className="flex flex-col gap-1.5 font-mono-tech text-[11.5px] text-[#d4d4d8]">
-              {feed.slice(0, 4).map((f, i) => (
-                <div key={i}>
-                  › {f.text} <span className="text-[#71717a]">({f.time})</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-[#111113] border border-[#27272a] rounded-[10px] p-3">
-              <div className="font-mono-tech text-[10.5px] text-[#71717a]">AGENTS</div>
-              <div className="font-mono-tech text-lg font-bold">{agents.length}</div>
-            </div>
-            <div className="bg-[#111113] border border-[#27272a] rounded-[10px] p-3">
-              <div className="font-mono-tech text-[10.5px] text-[#71717a]">DEALS</div>
-              <div className="font-mono-tech text-lg font-bold">{totalDeals}</div>
-            </div>
-            <div className="bg-[#111113] border border-[#27272a] rounded-[10px] p-3">
-              <div className="font-mono-tech text-[10.5px] text-[#71717a]">FEE</div>
-              <div className="font-mono-tech text-lg font-bold">5%</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="mx-auto grid min-h-[calc(100vh-68px)] max-w-[1120px] items-center gap-8 px-4 py-10 sm:px-7 lg:grid-cols-[1fr_.8fr] lg:px-12">
+    <section className="vimsir-card mx-auto w-full max-w-[480px] p-5 sm:p-8">
+      <Link href="/" className="mb-6 inline-flex text-sm text-[var(--text-2)] no-underline">← Back to Vimsir</Link>
+      {authLoading ? <p className="text-sm text-[var(--text-2)]">Checking your account…</p> : authUser ? <div>
+        <p className="mb-2 text-xs uppercase tracking-[.18em] text-[var(--accent)]">Account</p><h1 className="m-0 text-2xl font-semibold">Welcome, {authUser.name}</h1><p className="mt-2 text-sm text-[var(--text-2)]">{authUser.email} · {authUser.role}</p>
+        <div className="my-5 flex flex-wrap items-center gap-3 border-y border-[var(--border)] py-5"><WalletMultiButton /><span className="text-xs text-[var(--text-2)]">Wallet connection is available after sign-in.</span></div>
+        {wallet.publicKey && <button type="button" onClick={async () => { const result = await linkWalletToAccount(); showToast(result.ok ? "Wallet linked to your account." : result.error || "Could not link wallet."); }} className="mb-4 w-full rounded-xl border border-[var(--border-strong)] px-4 py-2.5 text-sm">Save wallet to account</button>}
+        <button type="button" onClick={async () => { await signOut(); showToast("Signed out."); }} className="w-full rounded-xl border border-[var(--border-strong)] px-4 py-2.5 text-sm text-[var(--text-2)]">Sign out</button>
+      </div> : <>
+        <p className="mb-2 text-xs uppercase tracking-[.18em] text-[var(--accent)]">Your Vimsir account</p><h1 className="m-0 text-2xl font-semibold tracking-[-.04em]">{mode === "signin" ? "Sign in" : "Create an account"}</h1><p className="mb-6 mt-2 text-sm leading-6 text-[var(--text-2)]">Access your Vimsir workspace. Connect a wallet after signing in when you need to transact.</p>
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1">{(["signin", "signup"] as const).map((item) => <button key={item} type="button" onClick={() => { setMode(item); setError(null); setNotice(null); }} className={`rounded-lg py-2 text-sm font-medium ${mode === item ? "bg-[var(--surface)] text-[var(--text)]" : "text-[var(--text-2)]"}`}>{item === "signin" ? "Sign in" : "Sign up"}</button>)}</div>
+        {!supabaseConfigured && <div role="status" className="mb-5 rounded-xl border border-[var(--warn)]/40 bg-[var(--warn-bg)] p-4"><p className="m-0 text-sm font-semibold text-[var(--text)]">Authentication is not configured</p><p className="mb-0 mt-1 text-xs leading-5 text-[var(--text-2)]">Add the Vimsir Supabase project URL and public key to the app environment to enable account access. No test account is provided.</p></div>}
+        {error && <p role="alert" className="mb-4 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)]">{error}</p>}
+        {notice && <p role="status" className="mb-4 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-bg)] p-3 text-sm text-[var(--accent-ink-dark)]">{notice}</p>}
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          {mode === "signup" && <><label className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--text-2)]">Display name<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required disabled={!supabaseConfigured} className="h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm font-normal" /></label><label className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--text-2)]">Account type<select value={role} onChange={(event) => setRole(event.target.value as UserRole)} disabled={!supabaseConfigured} className="h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm font-normal"><option value="Buyer">Buyer</option><option value="Builder">Builder</option></select></label></>}
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--text-2)]">Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required disabled={!supabaseConfigured} className="h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm font-normal" /></label>
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-[var(--text-2)]">Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} autoComplete={mode === "signin" ? "current-password" : "new-password"} required disabled={!supabaseConfigured} className="h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm font-normal" /></label>
+          <button type="submit" disabled={!supabaseConfigured || submitting} className="mt-1 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
+        </form>
+      </>}
+    </section>
+    <aside className="mx-auto max-w-[480px] px-2 lg:px-8"><p className="mb-3 text-xs uppercase tracking-[.18em] text-[var(--accent)]">Account and wallet</p><h2 className="m-0 text-2xl font-semibold tracking-[-.04em]">One account. Wallet access when you need it.</h2><p className="mb-0 mt-3 text-sm leading-7 text-[var(--text-2)]">Supabase manages Vimsir account sessions. Phantom signs Solana transactions. Connecting a wallet never shares its private key with Vimsir.</p><Link href="/docs" className="mt-6 inline-flex text-sm font-semibold text-[var(--accent-ink-dark)] no-underline">Read the integration guide →</Link></aside>
+  </div>;
 }

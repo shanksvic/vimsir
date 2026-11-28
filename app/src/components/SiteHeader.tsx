@@ -10,29 +10,14 @@ export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const isLanding = pathname === "/";
-  const {
-    authUser,
-    accounts,
-    currentAccount,
-    purchases,
-    activeWalletAddress,
-    hasAccess,
-    switchAccount,
-    signOut,
-    airdropTestUsdc,
-    resetDemoState,
-    showToast
-  } = useVimsir();
-
+  const { authUser, purchases, activeWalletAddress, hasAccess, signOut, showToast } = useVimsir();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
+    const onDocClick = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
     };
     document.addEventListener("click", onDocClick);
     return () => document.removeEventListener("click", onDocClick);
@@ -43,226 +28,39 @@ export function SiteHeader() {
     setMenuOpen(false);
   }, [pathname]);
 
-  const activePurchasesCount = purchases.filter(
-    (p) =>
-      activeWalletAddress &&
-      p.buyerWallet === activeWalletAddress &&
-      p.status !== "Refunded" &&
-      hasAccess(p)
+  const activePurchasesCount = purchases.filter((purchase) =>
+    activeWalletAddress && purchase.buyerWallet === activeWalletAddress && purchase.status !== "Refunded" && hasAccess(purchase)
   ).length;
-
   const navLinks = [
     { href: "/discover", label: "Discover" },
     { href: "/docs", label: "Documentation" },
-    ...(!isLanding && authUser
-      ? [
-          { href: "/purchases", label: "My Purchases", badge: activePurchasesCount },
-          { href: "/builder", label: "Builder Studio" }
-        ]
-      : [])
+    ...(!isLanding && authUser ? [
+      { href: "/purchases", label: "My Purchases", badge: activePurchasesCount },
+      { href: "/builder", label: "Builder Studio" }
+    ] : [])
   ];
 
+  const linkClass = (href: string) => `text-[13.5px] font-medium whitespace-nowrap no-underline transition-colors ${pathname.startsWith(href) ? "text-[var(--text)]" : "text-[var(--text-2)] hover:text-[var(--text)]"}`;
+
   return (
-    <header className="h-14 sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-md bg-[var(--bg)]/90 text-[var(--text)] transition-colors">
-      <div className="max-w-[1240px] h-full mx-auto px-4 sm:px-6 md:px-10 flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen((v) => !v)}
-            className="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border bg-[var(--surface)] border-[var(--border)] text-[var(--text)]"
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileNavOpen}
-          >
-            {mobileNavOpen ? "✕" : "☰"}
-          </button>
-
-          <Link href="/" className="vimsir-wordmark shrink-0 no-underline text-inherit">vimsir</Link>
+    <header className="sticky top-0 z-40 h-14 border-b border-[var(--border)] bg-[var(--bg)]/90 text-[var(--text)] backdrop-blur-md">
+      <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6 md:px-10">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] md:hidden" aria-label="Toggle navigation" aria-expanded={mobileNavOpen}>{mobileNavOpen ? "✕" : "☰"}</button>
+          <Link href="/" className="vimsir-wordmark shrink-0 text-inherit no-underline">vimsir</Link>
         </div>
-
-        <nav className="hidden md:flex items-center gap-5" aria-label="Primary">
-          {navLinks.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href) || (item.href === "/discover" && pathname.startsWith("/agents"));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`text-[13.5px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors no-underline ${
-                  active ? "text-[var(--text)]" : "text-[var(--text-2)] hover:text-[var(--text)]"
-                }`}
-              >
-                {item.label}
-                {item.badge ? (
-                  <span className="font-mono-tech text-[11px] text-[var(--accent)]">({item.badge})</span>
-                ) : null}
-              </Link>
-            );
-          })}
+        <nav className="hidden items-center gap-5 md:flex" aria-label="Primary navigation">
+          {navLinks.map((item) => <Link key={item.href} href={item.href} className={linkClass(item.href)}>{item.label}{item.badge ? <span className="ml-1.5 font-mono-tech text-[11px] text-[var(--accent)]">({item.badge})</span> : null}</Link>)}
         </nav>
-
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           {authUser && <div className="hidden sm:block"><WalletMultiButton /></div>}
-
           <div className="relative" ref={menuRef}>
-            {authUser ? (
-              <button
-                type="button"
-                onClick={() => setMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 sm:gap-2 pl-1 pr-2 sm:pr-2.5 py-1 rounded-lg border text-[13px] font-medium whitespace-nowrap bg-[var(--surface)] border-[var(--border)] text-[var(--text)]"
-              >
-                <span
-                  className={`w-7 h-7 flex items-center justify-center font-bold text-xs ${
-                    authUser.isOrg
-                      ? "rounded-lg bg-[var(--agent-verified-bg)] text-[var(--agent-verified)]"
-                      : "rounded-full bg-[var(--accent-bg)] text-[var(--accent-ink-dark)]"
-                  }`}
-                >
-                  {authUser.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="hidden xs:inline sm:inline">{authUser.name.split(" ")[0]}</span>
-                {currentAccount ? (
-                  <span className="font-mono-tech text-[11.5px] text-[var(--verified)]">
-                    {currentAccount.usdcBalance.toFixed(0)} USDC
-                  </span>
-                ) : (
-                  <span className="hidden sm:inline font-mono-tech text-[11px] text-[var(--text-2)]">
-                    {authUser.role}
-                  </span>
-                )}
-                <span className="text-[10px] opacity-60">▾</span>
-              </button>
-            ) : (
-              <Link
-                href="/auth"
-                className="px-3 sm:px-3.5 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap no-underline bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white"
-              >
-                Sign in
-              </Link>
-            )}
-
-            {menuOpen && authUser && (
-              <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] vimsir-card p-2 shadow-lg z-50 text-[var(--text)]">
-                <div className="px-2.5 py-2">
-                  <div className="text-[13px] font-semibold leading-tight truncate">{authUser.name}</div>
-                  <div className="font-mono-tech text-[11px] text-[var(--text-2)] truncate">
-                    {authUser.email} · {authUser.role}
-                  </div>
-                  <div className="font-mono-tech text-[10.5px] text-[var(--text-3)] mt-1 truncate">
-                    {activeWalletAddress ? `Wallet: ${activeWalletAddress}` : "No wallet connected"}
-                  </div>
-                </div>
-
-                <div className="border-t border-[var(--border)] my-1.5" />
-
-                <Link
-                  href="/auth"
-                  onClick={() => setMenuOpen(false)}
-                  className="block w-full text-left px-2.5 py-2 rounded-lg text-[13px] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] no-underline"
-                >
-                  Account &amp; Wallet settings
-                </Link>
-                {!isLanding && <Link
-                  href={authUser.isOrg ? "/builder" : "/purchases"}
-                  onClick={() => setMenuOpen(false)}
-                  className="block w-full text-left px-2.5 py-2 rounded-lg text-[13px] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] no-underline"
-                >
-                  {authUser.isOrg ? "Open Builder Studio" : "Open My Purchases"}
-                </Link>}
-
-                {authUser.source === "demo" && (
-                  <>
-                    <div className="border-t border-[var(--border)] my-1.5" />
-                    <div className="font-mono-tech text-[10.5px] uppercase tracking-wider text-[var(--text-3)] px-2.5 py-1">
-                      Local Sandbox
-                    </div>
-                    {accounts.map((acc) => (
-                      <button
-                        key={acc.id}
-                        type="button"
-                        onClick={() => {
-                          switchAccount(acc.id);
-                          setMenuOpen(false);
-                          showToast(`Switched sandbox account to ${acc.name}`);
-                        }}
-                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-[var(--surface-2)] text-left"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold truncate">{acc.name}</div>
-                          <div className="font-mono-tech text-[10.5px] text-[var(--text-2)]">
-                            {acc.role} · {acc.usdcBalance.toFixed(0)} USDC
-                          </div>
-                        </div>
-                        <span className="text-xs">{acc.id === currentAccount?.id ? "✓" : ""}</span>
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        airdropTestUsdc(100);
-                        showToast("Airdropped +100 Test USDC");
-                      }}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-                    >
-                      + Airdrop 100 Test USDC
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        resetDemoState();
-                        setMenuOpen(false);
-                        showToast("Sandbox data reset.");
-                      }}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-                    >
-                      ↺ Reset sandbox data
-                    </button>
-                  </>
-                )}
-
-                <div className="border-t border-[var(--border)] my-1.5" />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await signOut();
-                    setMenuOpen(false);
-                    showToast("Signed out.");
-                    router.refresh();
-                  }}
-                  className="w-full text-left px-2.5 py-2 rounded-lg text-[13px] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--danger)]"
-                >
-                  Sign out
-                </button>
-              </div>
-            )}
+            {authUser ? <button type="button" onClick={() => setMenuOpen((open) => !open)} className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[13px] font-medium"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent-bg)] text-xs font-bold text-[var(--accent-ink-dark)]">{authUser.name.charAt(0).toUpperCase()}</span><span className="hidden sm:inline">{authUser.name.split(" ")[0]}</span><span className="text-[10px] opacity-60">▾</span></button> : <Link href="/auth" className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-[13px] font-semibold text-white no-underline hover:bg-[var(--accent-hover)]">Sign in</Link>}
+            {menuOpen && authUser && <div className="vimsir-card absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] p-2 text-[var(--text)] shadow-lg"><div className="px-2.5 py-2"><div className="truncate text-[13px] font-semibold">{authUser.name}</div><div className="truncate font-mono-tech text-[11px] text-[var(--text-2)]">{authUser.email} · {authUser.role}</div><div className="mt-1 truncate font-mono-tech text-[10.5px] text-[var(--text-3)]">{activeWalletAddress ? `Wallet: ${activeWalletAddress}` : "No wallet connected"}</div></div><div className="my-1.5 border-t border-[var(--border)]"/><Link href="/auth" onClick={() => setMenuOpen(false)} className="block rounded-lg px-2.5 py-2 text-[13px] text-[var(--text-2)] no-underline hover:bg-[var(--surface-2)]">Account &amp; wallet settings</Link><div className="my-1.5 border-t border-[var(--border)]"/><button type="button" onClick={async () => { await signOut(); setMenuOpen(false); showToast("Signed out."); router.refresh(); }} className="w-full rounded-lg px-2.5 py-2 text-left text-[13px] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--danger)]">Sign out</button></div>}
           </div>
         </div>
       </div>
-
-      {mobileNavOpen && (
-        <div className="md:hidden border-b px-4 sm:px-6 py-3 flex flex-col gap-2 bg-[var(--surface)] border-[var(--border)] text-[var(--text)] shadow-lg">
-          {navLinks.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href) || (item.href === "/discover" && pathname.startsWith("/agents"));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`py-2 text-sm font-medium no-underline flex items-center justify-between ${
-                  active ? "text-[var(--accent)]" : "text-inherit"
-                }`}
-              >
-                <span>{item.label}</span>
-                {item.badge ? <span className="font-mono-tech text-xs">({item.badge})</span> : null}
-              </Link>
-            );
-          })}
-          {authUser && <div className="pt-2.5 border-t border-[var(--border)] sm:hidden"><WalletMultiButton /></div>}
-        </div>
-      )}
+      {mobileNavOpen && <div className="flex flex-col gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-[var(--text)] shadow-lg md:hidden">{navLinks.map((item) => <Link key={item.href} href={item.href} className="flex justify-between py-2 text-sm font-medium text-inherit no-underline"><span>{item.label}</span>{item.badge ? <span className="font-mono-tech text-xs">({item.badge})</span> : null}</Link>)}{authUser && <div className="border-t border-[var(--border)] pt-2.5 sm:hidden"><WalletMultiButton /></div>}</div>}
     </header>
   );
 }

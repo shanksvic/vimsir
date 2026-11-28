@@ -13,37 +13,28 @@ export interface CreateListingMetadataPayload {
   endpointUrl: string;
 }
 
-/**
- * Fetches listings from /api/listings or Supabase public `listings` table when configured.
- * Returns null when backend is not connected yet so callers can use local demo state.
- */
-export async function fetchLiveListings(): Promise<AgentListing[] | null> {
+export async function fetchLiveListings(): Promise<AgentListing[]> {
   try {
-    const res = await fetch("/api/listings", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data?.listings)) return data.listings;
+    const response = await fetch("/api/listings", { cache: "no-store" });
+    if (response.ok) {
+      const payload = await response.json();
+      if (Array.isArray(payload?.listings)) return payload.listings;
     }
   } catch {
-    // Backend route not deployed yet; try public Supabase read next
+    // Public catalog API is not deployed yet.
   }
 
   const supabase = getSupabaseClient();
-  if (!supabase) return null;
-
-  const { data, error } = await supabase
-    .from("listings")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error || !data) return null;
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("listings").select("*").order("created_at", { ascending: false });
+  if (error || !data) return [];
 
   return data.map((row) => ({
-    id: String(row.id),
+    id: String(row.onchain_pubkey),
     onchainPubkey: String(row.onchain_pubkey),
     listingId: Number(row.listing_id || 0),
     creatorWallet: String(row.creator_wallet),
-    builderName: `${String(row.creator_wallet).slice(0, 4)}...${String(row.creator_wallet).slice(-4)}`,
+    builderName: `${String(row.creator_wallet).slice(0, 4)}…${String(row.creator_wallet).slice(-4)}`,
     letter: String(row.name || "A").charAt(0).toUpperCase(),
     name: String(row.name),
     category: String(row.category || "General"),
@@ -51,12 +42,12 @@ export async function fetchLiveListings(): Promise<AgentListing[] | null> {
     longDesc: String(row.description || ""),
     inputHint: String(row.input_hint || "{}"),
     defaultInput: safeParseJson(row.input_hint),
-    rentPriceUsdc: 5,
-    rentDays: 7,
-    buyPriceUsdc: 120,
+    rentPriceUsdc: Number(row.rent_price_usdc || 0),
+    rentDays: Number(row.rent_days || 0),
+    buyPriceUsdc: Number(row.buy_price_usdc || 0),
     active: true,
-    verified: true,
-    onchainVerified: true,
+    verified: false,
+    onchainVerified: false,
     rentalsCount: 0,
     licensesCount: 0,
     ratingSum: 0,
@@ -66,33 +57,36 @@ export async function fetchLiveListings(): Promise<AgentListing[] | null> {
   }));
 }
 
-/**
- * Sends off-chain metadata + server-only endpoint URL to teammates' POST /api/listings route.
- */
-export async function saveListingMetadata(
-  payload: CreateListingMetadataPayload
-): Promise<{ ok: boolean; mode: "live" | "demo"; error?: string }> {
+export async function saveListingMetadata(payload: CreateListingMetadataPayload): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch("/api/listings", {
+    const response = await fetch("/api/listings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (res.ok) return { ok: true, mode: "live" };
-    if (res.status === 404 || res.status === 405) {
-      return { ok: true, mode: "demo" };
-    }
-    const body = await res.json().catch(() => ({}));
-    return { ok: false, mode: "live", error: body.error || `HTTP ${res.status}` };
+    if (response.ok) return { ok: true };
+    const body = await response.json().catch(() => ({}));
+    return { ok: false, error: body.error || `Listing profile service returned HTTP ${response.status}.` };
   } catch {
-    return { ok: true, mode: "demo" };
+    return { ok: false, error: "Listing profile service is unavailable." };
   }
 }
 
-/**
- * Calls teammates' /api/agents/[id]/invoke gateway with a Phantom wallet signature.
- * Falls back cleanly to local demo simulation if the backend route isn't live yet.
- */
+export async function invokeScout(input: { sells: string; targets: string; location: string }): Promise<{ ok: boolean; status: number; output?: unknown; error?: string }> {
+  try {
+    const response = await fetch("/api/agents/scout/invoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, status: response.status, error: payload.error || `Scout returned HTTP ${response.status}.` };
+    return { ok: true, status: response.status, output: payload.output };
+  } catch {
+    return { ok: false, status: 503, error: "Scout is unavailable. Try again later." };
+  }
+}
+
 export async function invokeAgentViaGateway(params: {
   agent: AgentListing;
   purchasePubkey: string;
@@ -102,104 +96,33 @@ export async function invokeAgentViaGateway(params: {
   input: Record<string, unknown>;
 }): Promise<GatewayInvokeResult> {
   const { agent, purchasePubkey, walletPublicKey, signMessage, input } = params;
-
-  if (agent.id === "scout") {
-    try {
-      const res = await fetch("/api/demo-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input }) });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) return { ok: false, status: res.status, mode: "demo", error: json.error || "Scout could not complete this run." };
-      return { ok: true, status: res.status, mode: "demo", output: json.output };
-    } catch {
-      return { ok: false, status: 503, mode: "demo", error: "Scout is unavailable. Check the demo server and Gemini setup." };
-    }
-  }
   const timestamp = Math.floor(Date.now() / 1000);
   const message = buildInvokeSignatureMessage(agent.onchainPubkey, purchasePubkey, timestamp);
-
-  let signatureBase64 = "";
+  let signature = "";
   if (signMessage) {
-    const encoded = new TextEncoder().encode(message);
-    const sigBytes = await signMessage(encoded);
-    signatureBase64 = btoa(String.fromCharCode(...sigBytes));
+    const bytes = await signMessage(new TextEncoder().encode(message));
+    signature = btoa(String.fromCharCode(...bytes));
   }
 
   try {
-    const res = await fetch(`/api/agents/${encodeURIComponent(agent.id)}/invoke`, {
+    const response = await fetch(`/api/agents/${encodeURIComponent(agent.id)}/invoke`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listing: agent.onchainPubkey,
-        purchase: purchasePubkey,
-        wallet: walletPublicKey || "",
-        timestamp,
-        signature: signatureBase64,
-        input
-      })
+      body: JSON.stringify({ listing: agent.onchainPubkey, purchase: purchasePubkey, wallet: walletPublicKey || "", timestamp, signature, input })
     });
-
-    if (res.status !== 404) {
-      const json = await res.json().catch(() => ({}));
-      if (res.ok) {
-        return {
-          ok: true,
-          status: res.status,
-          mode: "live",
-          output: json.output ?? json,
-          markUsedTx: json.markUsedTx
-        };
-      }
-      return {
-        ok: false,
-        status: res.status,
-        mode: "live",
-        error: json.error || `Gateway returned HTTP ${res.status}`
-      };
-    }
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, status: response.status, mode: "live", error: payload.error || `Agent service returned HTTP ${response.status}.` };
+    return { ok: true, status: response.status, mode: "live", output: payload.output ?? payload, markUsedTx: payload.markUsedTx };
   } catch {
-    // Route not deployed yet -> fall through to demo simulation
+    return { ok: false, status: 503, mode: "live", error: "Agent service is unavailable." };
   }
-
-  // Demo fallback while teammates finish backend gateway
-  if (agent.failsDemo) {
-    return {
-      ok: false,
-      status: 502,
-      mode: "demo",
-      error: "Sample agent failed (502). No on-chain usage was recorded in this demo."
-    };
-  }
-
-  if (agent.id === "scout" || agent.name.toLowerCase().includes("scout")) {
-    const targets = String(input.targets || "businesses");
-    const location = String(input.location || "Lagos");
-    return {
-      ok: true,
-      status: 200,
-      mode: "demo",
-      output: {
-        query: `${targets} in ${location}`,
-        count: 2,
-        leads: [
-          { name: `SmileCare ${targets}`, website_status: "missing_own_site", confidence: 0.94 },
-          { name: `Harbor ${targets} Group`, website_status: "weak_website", confidence: 0.89 }
-        ]
-      }
-    };
-  }
-
-  return {
-    ok: true,
-    status: 200,
-    mode: "demo",
-    output: { agent: agent.name, status: "ok", received_input: input }
-  };
 }
 
 function safeParseJson(raw: unknown): Record<string, unknown> {
   if (typeof raw !== "string") return {};
   try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
+    const value = JSON.parse(raw);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
   } catch {
     return {};
   }

@@ -9,7 +9,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Vimsir — Discover useful AI agents",
   description:
-    "Discover focused AI agents built by independent creators. Explore the Vimsir interactive marketplace demo."
+    "Discover AI agents and creator listings on Solana through Vimsir."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -1,7 +1,7 @@
 # DEV_PLAN.md — Vimsir
 
 ## Current Phase
-**MVP integration and polish (in progress)** (Sat 28 Nov). The Devnet Anchor program and IDL are linked in the Next.js client; the public marketplace, auth UI, wallet gating, and documentation route are present. The gateway, production Supabase configuration, metadata persistence, Gemini key, and demo video remain outstanding.
+**MVP integration and polish (in progress)** (Sat 28 Nov). The Devnet Anchor program and IDL are linked in the Next.js client; public browsing, Supabase auth UI, wallet gating, and documentation are present. Demo fixtures and simulation flows have been removed. Supabase production configuration, metadata persistence, paid gateway execution, Gemini key, and demo video remain outstanding.
 
 ## Timeline (hackathon: 27–29 Nov 2026)
 | Phase | When | Outcome |
@@ -9,7 +9,7 @@
 | 0. Setup | Fri night | Rust, Solana CLI, Anchor installed and verified; repo scaffolded; devnet wallet funded |
 | 1. Anchor program | Fri night → Sat midday | All instructions + tests green; deployed to devnet |
 | 2. App core | Sat | Wallet connect, create listing, marketplace, rent/buy, my purchases, approve/refund |
-| 3. Gateway + demo agents | Sat evening → Sun morning | Signature + on-chain access check, `mark_used`, Scout and broken agents live |
+| 3. Gateway + Scout | Sat evening → Sun morning | Signature + on-chain access check, `mark_used`, Scout Gemini integration |
 | 4. Polish + submission | Sun | Dashboard, README, demo video, pitch, deployed app |
 
 If a phase runs late, cut STRETCH and Should-have items from `PRD.md`. Never cut Phase 1 tests.
@@ -19,7 +19,7 @@ If a phase runs late, cut STRETCH and Should-have items from `PRD.md`. Never cut
 **M1** Escrow logic proven locally by tests (purchase, approve, claim, refund, mark_used, expiry data, wrong-signer rejections).
 **M2** Program on devnet; program ID in README and app config; test USDC mint created and funded.
 **M3** Builder lists an agent; buyer rents and buys it from the UI.
-**M4** Buyer uses an agent through the gateway; expired rental is refused; refund works with the broken agent; approval pays the builder on Explorer.
+**M4** Buyer uses an agent through the gateway; expired rental is refused; unused purchase can be refunded; approval pays the builder on Explorer.
 **M5** Submission package ready.
 
 ## Backlog (priority order)
@@ -45,30 +45,30 @@ If a phase runs late, cut STRETCH and Should-have items from `PRD.md`. Never cut
 - [x] Marketplace list + listing detail (Rent / Buy buttons) (`/`, `/discover`, `/agents/[id]`)
 - [x] `purchase` flow (escrow checkout modal + state adapter; awaiting teammates' Program ID)
 - [x] My Purchases page: status, expiry, Use agent, Approve + rating, Refund (`/purchases`)
-### Phase 3 — Gateway + demo agents
+### Phase 3 — Gateway + Scout
 - [x] Supabase SQL schema (`supabase/schema.sql`) with RLS + server-only `listing_secrets` (hosted project & keys still pending)
 - [ ] Gateway `/api/agents/[id]/invoke`: wallet signature, access check, forward, logs
 - [ ] Endpoint security (https only, private-IP block, timeout, size cap, HMAC)
 - [ ] `mark_used` on first successful response
-- [x] `agents/scout` (Firecrawl Search API + fixed pitch template) and `agents/broken` (always errors `502`) + unit tests
+- [x] `agents/scout` endpoint service and unit tests; removed the broken-agent fixture
 ### Phase 4 — Polish
 - [ ] Builder dashboard (listings, rentals, licenses, earnings)
-- [ ] Demo script: list → rent → use → approve; buy license; broken agent → refund; expired rental refused
+- [ ] Buyer journey: list → rent → use → approve; buy license; unused purchase refund; expired rental refused
 - [ ] README (setup, program ID, diagram), demo video, pitch answers ("why on-chain?", "why not ChatGPT?")
 - [ ] Deploy app (Vercel) with env vars
 
 ## In Progress
 - Configure Vimsir Supabase credentials in Vercel so email/password auth is live in production.
 - Implement and secure `/api/agents/[id]/invoke`, connect listing metadata persistence, and mark first successful usage on chain.
-- Complete a funded Devnet end-to-end buyer journey; showcase entries remain local demo data.
+- Complete a funded Devnet end-to-end buyer journey and persistent listing metadata.
+- Configure production Supabase Auth and the server-side Gemini key for Scout.
 - Record and publish the under-3-minute demo video.
 
 ## Done
 - [x] PRD, ARCHITECTURE, DEV_PLAN written for the sale + rent model
 - [x] Build Context Memory initialised
-- [x] Interactive UI prototype (`demo/`) modeled on `market.near.ai`
 - [x] `.env.example` and `supabase/schema.sql` created
-- [x] `agents/shared/endpoint-server.mjs`, `agents/scout/server.mjs`, `agents/broken/server.mjs`, and `agents/endpoints.test.mjs` created and passing (`3/3` tests)
+- [x] Scout endpoint service and endpoint tests; broken-agent fixture and standalone UI prototype removed
 - [x] Live Next.js 15 App Router frontend (`app/`) built with TypeScript, Tailwind CSS v4, Phantom wallet adapter, `app/lib/program.ts`, `app/lib/api.ts`, and `app/lib/supabase.ts` (`next build` passing)
 
 ## Blockers
