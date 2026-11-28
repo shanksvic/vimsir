@@ -1,0 +1,409 @@
+{
+  "project_identity": {
+    "name": "Vimsir",
+    "description": "A Solana marketplace where people list AI agents they built and others rent them (time pass) or buy them (lifetime license) in USDC, with Anchor escrow and an on-chain access check. Built for the Dev3pack Solana hackathon.",
+    "version": "0.1.0",
+    "stack": [
+      "Rust",
+      "Anchor",
+      "Solana (devnet)",
+      "SPL Token / USDC",
+      "Next.js",
+      "TypeScript",
+      "Tailwind",
+      "Supabase",
+      "Firecrawl"
+    ],
+    "architecture_summary": "Anchor program (Config, Listing, Purchase, PDA escrow vault) is the source of truth for payments and access; a Next.js gateway verifies wallet signature and on-chain access then forwards to the builder's endpoint; an oracle records first successful use; Supabase stores off-chain metadata and logs.",
+    "repo_url": "",
+    "created_at": "2026-11-27T20:00:00Z"
+  },
+  "sessions": [
+    {
+      "session_id": "session_001",
+      "timestamp": "2026-11-27T20:00:00Z",
+      "ai_agent": "Claude",
+      "current_phase": "Phase 0 - Environment setup (planning complete)",
+      "progress": {
+        "completed": [
+          "Reviewed Build Context Memory template",
+          "Defined product idea, target customers and scope with the developer",
+          "Wrote PRD.md, ARCHITECTURE.md, DEV_PLAN.md",
+          "Wrote AGENT_INSTRUCTIONS.md with Rust, Solana CLI and Anchor setup"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Template repo only: README, AI_Starter and an empty memory log existed with no project content.",
+      "changes_made": [
+        "Filled PRD.md, ARCHITECTURE.md, DEV_PLAN.md",
+        "Added AGENT_INSTRUCTIONS.md",
+        "Initialised project_identity"
+      ],
+      "file_module_map": [
+        {
+          "file": "PRD.md",
+          "purpose": "Product scope, customers, requirements, success criteria",
+          "last_modified": "2026-11-27T20:00:00Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Anchor accounts, instructions, state machine, off-chain design, risks",
+          "last_modified": "2026-11-27T20:00:00Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "3-day phased plan and backlog",
+          "last_modified": "2026-11-27T20:00:00Z"
+        },
+        {
+          "file": "AGENT_INSTRUCTIONS.md",
+          "purpose": "Technical instructions for the AI coding agent incl. toolchain install",
+          "last_modified": "2026-11-27T20:00:00Z"
+        },
+        {
+          "file": "Build-Context-Memory.json",
+          "purpose": "Project identity and session log",
+          "last_modified": "2026-11-27T20:00:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Primary customer is agent creators/developers; buyers secondary",
+          "reason": "Developer's choice",
+          "alternatives_considered": "Small businesses and freelancers as primary; agent-to-agent"
+        },
+        {
+          "decision": "Agents run on the creator's own HTTP endpoint",
+          "reason": "Developer's choice; flexible for creators",
+          "alternatives_considered": "Platform-hosted prompt agents"
+        },
+        {
+          "decision": "Escrow with manual buyer approval plus review-window timeout claim for creator",
+          "reason": "Developer's choice; timeout prevents buyers holding creators hostage",
+          "alternatives_considered": "Auto-release; direct pay"
+        },
+        {
+          "decision": "Platform oracle signs submit_result",
+          "reason": "Plain HTTP endpoints cannot sign transactions; keeps scope small",
+          "alternatives_considered": "Creator signs; signed attestations (stretch)"
+        },
+        {
+          "decision": "Use Firecrawl (Scout agent) and Supabase as partner tools",
+          "reason": "Developer's choice",
+          "alternatives_considered": "ElevenLabs, Solana Mobile"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Exact tool versions unverified; installer not yet run",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Confirm open questions in PRD.md (fee %, review window, oracle/treasury keys)",
+        "Run AGENT_INSTRUCTIONS.md section 1: install WSL2, Rust, Solana CLI, Anchor and verify versions",
+        "Scaffold repo with anchor init and make anchor test pass",
+        "Begin Phase 1: Config account and initialize_config"
+      ],
+      "notes": "Hackathon runs 27-29 Nov 2026. Developer works on Windows (use WSL2) and builds with an AI coding agent."
+    },
+    {
+      "session_id": "session_002",
+      "timestamp": "2026-11-27T20:55:00Z",
+      "ai_agent": "Claude",
+      "current_phase": "Phase 0 - Environment setup (planning revised)",
+      "progress": {
+        "completed": [
+          "Redesigned the product from pay-per-run jobs to a sale (lifetime license) and rent (time pass) marketplace",
+          "Rewrote PRD.md, ARCHITECTURE.md, DEV_PLAN.md and AGENT_INSTRUCTIONS.md to match"
+        ],
+        "in_progress": [],
+        "blocked": []
+      },
+      "last_session_summary": "Planned and documented a pay-per-run agent marketplace with job escrow and an oracle-signed delivery step.",
+      "changes_made": [
+        "Replaced Agent/Job accounts with Listing/Purchase accounts",
+        "Added Rental and License purchase kinds and an access rule",
+        "Replaced job runner with an access-checking gateway",
+        "Updated tests list, demo agents (scout, broken) and dev plan",
+        "Updated project_identity description before any code was written"
+      ],
+      "file_module_map": [
+        {
+          "file": "PRD.md",
+          "purpose": "Product scope for sale + rent model",
+          "last_modified": "2026-11-27T20:55:00Z"
+        },
+        {
+          "file": "ARCHITECTURE.md",
+          "purpose": "Listing/Purchase accounts, state machine, gateway",
+          "last_modified": "2026-11-27T20:55:00Z"
+        },
+        {
+          "file": "DEV_PLAN.md",
+          "purpose": "Phased plan for the new model",
+          "last_modified": "2026-11-27T20:55:00Z"
+        },
+        {
+          "file": "AGENT_INSTRUCTIONS.md",
+          "purpose": "Agent instructions updated for new model",
+          "last_modified": "2026-11-27T20:55:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Sale means a lifetime license; rent means a time pass; both offered",
+          "reason": "Developer's choice; verifiable on-chain without handing over code",
+          "alternatives_considered": "Handing over agent code/prompts; resalable NFT license; per-use rental"
+        },
+        {
+          "decision": "Refund only allowed if no successful use was recorded and the trial window is open",
+          "reason": "Prevents use-then-refund abuse without an arbiter",
+          "alternatives_considered": "Refund anytime in window"
+        },
+        {
+          "decision": "Oracle only records first successful use",
+          "reason": "Minimal trust; cannot move funds",
+          "alternatives_considered": "No usage tracking"
+        },
+        {
+          "decision": "Builder hosts endpoint; gateway hides it and enforces access",
+          "reason": "Developer's choice",
+          "alternatives_considered": "Platform-hosted agents"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "Exact tool versions unverified; installer not yet run",
+          "severity": "low",
+          "status": "open"
+        },
+        {
+          "issue": "Whether an LLM API key is available for Scout pitches is unknown",
+          "severity": "low",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [],
+      "next_steps": [
+        "Confirm open questions in PRD.md (fee %, trial window, oracle/treasury keys, rent-only/buy-only listings)",
+        "Run AGENT_INSTRUCTIONS.md section 1: WSL2, Rust, Solana CLI, Anchor; verify versions",
+        "Scaffold with anchor init and make anchor test pass",
+        "Begin Phase 1: Config account and initialize_config"
+      ],
+      "notes": "Developer uses Antigravity (paid) and Codex (free). Keep one agent per folder at a time."
+    },
+    {
+      "session_id": "session_003",
+      "timestamp": "2026-11-28T01:17:00Z",
+      "ai_agent": "Antigravity (Gemini)",
+      "current_phase": "Phase 0 / Phase 3 non-Anchor backend prep",
+      "progress": {
+        "completed": [
+          "Created repo directory structure and .gitignore",
+          "Built and verified market.near.ai-inspired interactive HTML/CSS/JS prototype in demo/",
+          "Created .env.example and Supabase Postgres schema (supabase/schema.sql) with RLS",
+          "Built shared HMAC/HTTP endpoint helper, agents/scout (Firecrawl Search API), and agents/broken",
+          "Verified demo agents with node --test (3/3 passing)"
+        ],
+        "in_progress": [
+          "Phase 0 WSL2 Ubuntu setup (pending BIOS Virtualization Technology enablement)"
+        ],
+        "blocked": [
+          "WSL2 Ubuntu install blocked by VirtualizationFirmwareEnabled=False in BIOS (HCS_E_HYPERV_NOT_INSTALLED)"
+        ]
+      },
+      "last_session_summary": "Planning revised to the sale (lifetime license) and rent (time pass) model across PRD.md, ARCHITECTURE.md, DEV_PLAN.md, and AGENT_INSTRUCTIONS.md.",
+      "changes_made": [
+        "Created .gitignore and .env.example",
+        "Created interactive UI prototype in demo/ (developer took ownership of final UI)",
+        "Created supabase/schema.sql with listings, listing_secrets (no public RLS), and usage_logs",
+        "Created agents/shared/endpoint-server.mjs, agents/scout/server.mjs, agents/broken/server.mjs, and agents/endpoints.test.mjs",
+        "Copied DEV_PLAN.md and Build-Context-Memory.json into build workspace so instructions folder stays read-only"
+      ],
+      "file_module_map": [
+        {
+          "file": ".env.example",
+          "purpose": "Environment variable template for public and server-only secrets",
+          "last_modified": "2026-11-28T01:14:00Z"
+        },
+        {
+          "file": "supabase/schema.sql",
+          "purpose": "Postgres tables (listings, listing_secrets, usage_logs) and RLS policies",
+          "last_modified": "2026-11-28T01:14:00Z"
+        },
+        {
+          "file": "agents/shared/endpoint-server.mjs",
+          "purpose": "Shared HTTP POST server and constant-time X-Vimsir-Signature HMAC verifier",
+          "last_modified": "2026-11-28T01:14:00Z"
+        },
+        {
+          "file": "agents/scout/server.mjs",
+          "purpose": "Scout Firecrawl search/lead-scoring demo agent with fixed pitch template",
+          "last_modified": "2026-11-28T01:14:00Z"
+        },
+        {
+          "file": "agents/broken/server.mjs",
+          "purpose": "Broken demo agent always returning 502 to exercise the escrow refund flow",
+          "last_modified": "2026-11-28T01:14:00Z"
+        },
+        {
+          "file": "agents/endpoints.test.mjs",
+          "purpose": "Node built-in tests verifying HMAC checks, 502 refund trigger, and Scout scoring",
+          "last_modified": "2026-11-28T01:15:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use Node built-in node:http, node:crypto, and native fetch for agents/scout and agents/broken with zero external npm dependencies",
+          "reason": "Avoids adding unapproved libraries per AGENT_INSTRUCTIONS.md section 9 and runs directly on Node v24.15.0",
+          "alternatives_considered": "Express + Firecrawl JS SDK + LLM SDK"
+        },
+        {
+          "decision": "Keep instructions folder read-only and track Build-Context-Memory.json and DEV_PLAN.md inside the build workspace",
+          "reason": "Developer requested instructions remain read-only",
+          "alternatives_considered": "Editing files inside downloads/instructions"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "HP EliteBook 820 G3 has VirtualizationFirmwareEnabled=False in BIOS, blocking WSL2 Ubuntu install",
+          "severity": "high",
+          "status": "open"
+        },
+        {
+          "issue": "Next.js gateway route and Anchor program cannot be compiled/tested until WSL2 + Solana/Anchor toolchain is installed",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "Wsl/InstallDistro/Service/RegisterDistro/CreateVm/HCS/HCS_E_HYPERV_NOT_INSTALLED",
+          "context": "Running wsl --install -d Ubuntu on HP EliteBook 820 G3",
+          "resolution": "Pending developer enabling Virtualization Technology (VTx) in BIOS via F10 and running wsl.exe --install --no-distribution"
+        }
+      ],
+      "next_steps": [
+        "Developer enables VTx in BIOS (F10) and finishes wsl --install -d Ubuntu",
+        "Install Rust, Solana CLI, and Anchor inside WSL2 Ubuntu and verify versions",
+        "Scaffold Anchor workspace and verify anchor test passes",
+        "Implement Phase 1 Anchor instructions one at a time, or scaffold Next.js API gateway routes on Windows if preferred first"
+      ],
+      "notes": "All 3 Node endpoint tests in agents/endpoints.test.mjs pass on Windows Node v24.15.0."
+    },
+    {
+      "session_id": "session_004",
+      "timestamp": "2026-11-28T01:52:00Z",
+      "ai_agent": "Antigravity (Gemini)",
+      "current_phase": "Phase 2 - Live Next.js frontend complete (awaiting teammates' backend/IDL)",
+      "progress": {
+        "completed": [
+          "Initialized Next.js 15 + TypeScript + Tailwind CSS v4 + Solana Wallet Adapter (Phantom) + Anchor + Supabase client in app/",
+          "Built app/lib/program.ts (Config, Listing, Purchase, Vault PDAs + Explorer URLs + Anchor Program wrapper)",
+          "Built app/lib/api.ts and app/lib/supabase.ts with live backend calls and local demo fallback",
+          "Implemented all App Router pages (Home, Discover, Agent Detail, My Purchases, Builder Studio, Auth) matching the market.near.ai design",
+          "Verified next build (TypeScript + production bundle) passed with 0 errors"
+        ],
+        "in_progress": [
+          "Integration with teammates' Anchor IDL, Devnet Program ID, and /api/* routes"
+        ],
+        "blocked": []
+      },
+      "last_session_summary": "Built .env.example, supabase/schema.sql, and zero-dependency demo agent endpoints (Scout + Broken) with 3/3 passing tests.",
+      "changes_made": [
+        "Created app/package.json, tsconfig.json, next.config.ts, postcss.config.mjs",
+        "Created app/lib/types.ts, supabase.ts, program.ts, api.ts",
+        "Created app/src/components/WalletContextProvider.tsx, VimsirProvider.tsx, SiteHeader.tsx, AgentCard.tsx, ToastBar.tsx",
+        "Created app/src/app/layout.tsx, globals.css, page.tsx, discover/page.tsx, agents/[id]/page.tsx, purchases/page.tsx, builder/page.tsx, auth/page.tsx"
+      ],
+      "file_module_map": [
+        {
+          "file": "app/package.json",
+          "purpose": "Next.js 15, Solana Wallet Adapter (Phantom), Anchor, and Supabase client dependencies",
+          "last_modified": "2026-11-28T01:47:00Z"
+        },
+        {
+          "file": "app/lib/program.ts",
+          "purpose": "Devnet RPC, PDA derivations, Explorer links, and Anchor Program wrapper",
+          "last_modified": "2026-11-28T01:32:00Z"
+        },
+        {
+          "file": "app/lib/api.ts",
+          "purpose": "Typed client calls for /api/listings and /api/agents/[id]/invoke with wallet signature",
+          "last_modified": "2026-11-28T01:32:00Z"
+        },
+        {
+          "file": "app/src/components/VimsirProvider.tsx",
+          "purpose": "App state, account switcher, escrow simulation, and theme manager",
+          "last_modified": "2026-11-28T01:33:00Z"
+        },
+        {
+          "file": "app/src/app/page.tsx",
+          "purpose": "Landing page with Buyer/Builder doors, Featured grid, and protocol counters",
+          "last_modified": "2026-11-28T01:34:00Z"
+        },
+        {
+          "file": "app/src/app/discover/page.tsx",
+          "purpose": "Discover marketplace with search, filters, sorting, and live feed",
+          "last_modified": "2026-11-28T01:34:00Z"
+        },
+        {
+          "file": "app/src/app/agents/[id]/page.tsx",
+          "purpose": "Agent detail, 1/7/30d pass checkout modal, and reviews",
+          "last_modified": "2026-11-28T01:35:00Z"
+        },
+        {
+          "file": "app/src/app/purchases/page.tsx",
+          "purpose": "My Purchases with Gateway invoke, Approve + rating, Refund, and time simulation",
+          "last_modified": "2026-11-28T01:35:00Z"
+        },
+        {
+          "file": "app/src/app/builder/page.tsx",
+          "purpose": "Builder Studio with create_listing form, pause/activate, and claim_after_window",
+          "last_modified": "2026-11-28T01:35:00Z"
+        },
+        {
+          "file": "app/src/app/auth/page.tsx",
+          "purpose": "50/50 split-screen sign-in / account creation and live devnet feed",
+          "last_modified": "2026-11-28T01:35:00Z"
+        }
+      ],
+      "decisions_log": [
+        {
+          "decision": "Use @solana/wallet-adapter-phantom instead of @solana/wallet-adapter-wallets",
+          "reason": "@solana/wallet-adapter-wallets pulls @stellar/stellar-sdk whose Windows postinstall script fails without yarn; Phantom-only matches AGENT_INSTRUCTIONS.md section 4",
+          "alternatives_considered": "Installing yarn globally or using @solana/wallet-adapter-wallets"
+        },
+        {
+          "decision": "Developer and AI handle frontend while teammates handle backend/Anchor",
+          "reason": "Developer clarified team division of work",
+          "alternatives_considered": "Single-agent fullstack build"
+        }
+      ],
+      "known_issues": [
+        {
+          "issue": "On-chain transactions and /api/agents/[id]/invoke run in demo fallback until teammates supply target/idl/vimsir.json, NEXT_PUBLIC_PROGRAM_ID, and API routes",
+          "severity": "medium",
+          "status": "open"
+        }
+      ],
+      "errors_encountered": [
+        {
+          "error": "@stellar/stellar-sdk postinstall failed with 'yarn is not recognized'",
+          "context": "Initial npm install with @solana/wallet-adapter-wallets",
+          "resolution": "Replaced @solana/wallet-adapter-wallets with @solana/wallet-adapter-phantom and ran npm install --legacy-peer-deps cleanly"
+        }
+      ],
+      "next_steps": [
+        "Plug in teammates' target/idl/vimsir.json and NEXT_PUBLIC_* env vars into .env.local",
+        "Wire real Anchor CPI transactions (createListing, purchase, approve, refund, claimAfterWindow) in app/lib/program.ts once IDL is available",
+        "Test end-to-end against teammates' /api/listings and /api/agents/[id]/invoke on Solana Devnet"
+      ],
+      "notes": "next build succeeded cleanly (8/8 routes compiled and typed)."
+    }
+  ]
+}
