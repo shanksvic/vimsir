@@ -22,18 +22,28 @@ export default function AuthPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setError(null); setNotice(null); setSubmitting(true);
-    const result = mode === "signin"
-      ? await signInWithEmail(email, password)
-      : await signUpWithEmail({ name, email, password, role });
-    setSubmitting(false);
-    if (!result.ok) { setError(result.error || "Authentication failed."); return; }
-    if (mode === "signup" && result.needsConfirmation) {
-      setNotice(`Account created for ${email}. Confirm your email, then sign in.`);
-      setMode("signin"); setPassword(""); return;
+    event.preventDefault();
+    setError(null);
+    setNotice(null);
+    setSubmitting(true);
+    try {
+      const result = mode === "signin"
+        ? await signInWithEmail(email, password)
+        : await signUpWithEmail({ name, email, password, role });
+      if (!result.ok) { setError(result.error || "Authentication failed."); return; }
+      if (mode === "signup" && result.needsConfirmation) {
+        setNotice(`Account created for ${email}. Confirm your email, then sign in.`);
+        setMode("signin");
+        setPassword("");
+        return;
+      }
+      showToast(mode === "signin" ? "Signed in." : "Account created.");
+      router.push(result.user?.isOrg ? "/builder" : "/discover");
+    } catch {
+      setError("Could not reach the authentication service. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
     }
-    showToast(mode === "signin" ? "Signed in." : "Account created.");
-    router.push(result.user?.isOrg ? "/builder" : "/discover");
   };
 
   return <div className="mx-auto grid min-h-[calc(100vh-68px)] max-w-[1120px] items-center gap-8 px-4 py-10 sm:px-7 lg:grid-cols-[1fr_.8fr] lg:px-12">
