@@ -3,7 +3,7 @@ import { solanaExplorerAddressUrl } from "../../../lib/program";
 
 const programId = "DBk75Q2oZGobcTNPenKYVm5kZjaUD9LpDhf7ysGocBQ5";
 const flow = [
-  { number: "01", title: "Create an account", body: "Sign up or sign in with email. A signed-in account unlocks the wallet control and personal areas of the marketplace." },
+  { number: "01", title: "Create an account", body: "For this MVP walkthrough, create a browser-local demo account with a username and password. No email is sent or verified." },
   { number: "02", title: "Connect Phantom", body: "After signing in, connect a Devnet wallet. The wallet signs listing and escrow transactions; Vimsir never receives the private key." },
   { number: "03", title: "Publish an agent", body: "A builder signs createListing on the Anchor program. The chain stores creator, price, rental length and active status. Descriptive listing details are off-chain metadata." },
   { number: "04", title: "Rent or license", body: "A buyer signs a purchase transaction that moves test USDC into a program-controlled escrow vault and creates a purchase record." },
@@ -42,7 +42,7 @@ export default function DocumentationPage() {
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <div><h3 className="mb-2 text-sm font-semibold">Solana / Anchor</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">Tracks listings, purchases, escrow status, refunds, approvals and payout splits on Devnet.</p></div>
-            <div><h3 className="mb-2 text-sm font-semibold">Supabase Auth</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">Email sign-in identifies the person using Vimsir. It does not replace a wallet signature or grant access to on-chain funds.</p></div>
+            <div><h3 className="mb-2 text-sm font-semibold">Demo account and wallet</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">The current walkthrough stores demo credentials in browser local storage and does not verify usernames. This is temporary and not suitable for real accounts. Wallet signatures still authorize on-chain actions.</p></div>
             <div><h3 className="mb-2 text-sm font-semibold">Phantom</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">Connect only after login. Every Devnet transaction is shown to the user for wallet approval.</p></div>
             <div><h3 className="mb-2 text-sm font-semibold">Agent gateway</h3><p className="m-0 text-sm leading-6 text-[var(--text-2)]">The planned gateway verifies purchase access before forwarding requests and records successful usage. Paid agent execution is not connected yet.</p></div>
           </div>

@@ -26,6 +26,8 @@ import { getSupabaseClient } from "../../lib/supabase";
 import type { AgentListing, AuthUserProfile, PurchaseKind, PurchaseRecord, UserRole } from "../../lib/types";
 
 const STORAGE_KEY = "vimsir_state_v2";
+const DEMO_ACCOUNTS_KEY = "vimsir_demo_accounts_v1";
+const DEMO_SESSION_KEY = "vimsir_demo_session_v1";
 export const FEE_BPS = 500;
 
 interface PersistedState {
@@ -129,7 +131,7 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
   const supabaseConfigured = Boolean(supabaseClient);
   const [state, setState] = useState<PersistedState>(() => initialState());
   const [hydrated, setHydrated] = useState(false);
-  const [authLoading, setAuthLoading] = useState(supabaseConfigured);
+  const [authLoading, setAuthLoading] = useState(true);
   const [authUser, setAuthUser] = useState<AuthUserProfile | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -150,22 +152,15 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!supabaseClient) {
-      setAuthLoading(false);
-      setAuthUser(null);
-      return;
-    }
-    let active = true;
-    supabaseClient.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setAuthUser(data.session?.user ? mapSupabaseUser(data.session.user) : null);
-      setAuthLoading(false);
-    }).catch(() => { if (active) setAuthLoading(false); });
-    const { data: subscription } = supabaseClient.auth.onAuthStateChange((_event, session) => {
-      if (active) setAuthUser(session?.user ? mapSupabaseUser(session.user) : null);
-    });
-    return () => { active = false; subscription.subscription.unsubscribe(); };
-  }, [supabaseClient]);
+    try {
+      const session = localStorage.getItem(DEMO_SESSION_KEY);
+      const raw = localStorage.getItem(DEMO_ACCOUNTS_KEY);
+      const accounts = raw ? JSON.parse(raw) as Array<{ username: string; password: string; name: string; role: UserRole; id: string }> : [];
+      const account = accounts.find((item) => item.id === session);
+      setAuthUser(account ? { id: account.id, email: account.username, name: account.name, role: account.role, isOrg: account.role === "Builder", walletAddress: null, source: "demo" } : null);
+    } catch { setAuthUser(null); }
+    setAuthLoading(false);
+  }, []);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -198,41 +193,61 @@ export function VimsirProvider({ children }: { children: ReactNode }) {
 
   const toggleTheme = useCallback(() => {}, []);
 
-  const signInWithEmail = useCallback(async (email: string, password: string): Promise<AuthActionResult> => {
-    if (!supabaseClient) return { ok: false, error: "Sign-in is unavailable until Supabase is configured." };
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) return { ok: false, error: error.message };
-    const user = data.user ? mapSupabaseUser(data.user) : undefined;
-    if (user) setAuthUser(user);
-    return { ok: true, user };
-  }, [supabaseClient]);
+  const signInWithEmail = useCallback(async (username: string, password: string): Promise<AuthActionResult> => {
+    try {
+      const accounts = JSON.parse(localStorage.getItem(DEMO_ACCOUNTS_KEY) || "[]") as Array<{ username: string; password: string; name: string; role: UserRole; id: string }>;
+      const account = accounts.find((item) => item.username === username.trim().toLowerCase() && item.password === password);
+      if (!account) return { ok: false, error: "Username or password is incorrect." };
+      localStorage.setItem(DEMO_SESSION_KEY, account.id);
+      const user: AuthUserProfile = { id: account.id, email: account.username, name: account.name, role: account.role, isOrg: account.role === "Builder", walletAddress: null, source: "demo" };
+      setAuthUser(user);
+      return { ok: true, user };
+    } catch { return { ok: false, error: "Could not read demo accounts in this browser." }; }
+  }, []);
 
   const signUpWithEmail = useCallback(async ({ name, email, password, role }: { name: string; email: string; password: string; role: UserRole }): Promise<AuthActionResult> => {
-    if (!supabaseClient) return { ok: false, error: "Account creation is unavailable until Supabase is configured." };
-    const { data, error } = await supabaseClient.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { data: { full_name: name.trim(), role, is_org: role === "Builder" } }
-    });
-    if (error) return { ok: false, error: error.message };
-    const user = data.user ? mapSupabaseUser(data.user) : undefined;
-    if (data.session && user) setAuthUser(user);
-    return { ok: true, user, needsConfirmation: !data.session };
-  }, [supabaseClient]);
+    try {
+      const username = email.trim().toLowerCase();
+      const accounts = JSON.parse(localStorage.getItem(DEMO_ACCOUNTS_KEY) || "[]") as Array<{ username: string; password: string; name: string; role: UserRole; id: string }>;
+      if (accounts.some((item) => item.username === username)) return { ok: false, error: "That username is already in use in this browser." };
+      const account = { username, password, name: name.trim() || username, role, id: crypto.randomUUID() };
+      accounts.push(account);
+      localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify(accounts));
+      localStorage.setItem(DEMO_SESSION_KEY, account.id);
+      const user: AuthUserProfile = { id: account.id, email: username, name: account.name, role, isOrg: role === "Builder", walletAddress: null, source: "demo" };
+      setAuthUser(user);
+      return { ok: true, user };
+    } catch { return { ok: false, error: "Browser storage is unavailable; enable local storage to use demo accounts." }; }
+  }, []);
 
   const signOut = useCallback(async () => {
-    if (supabaseClient) await supabaseClient.auth.signOut();
+    localStorage.removeItem(DEMO_SESSION_KEY);
     setAuthUser(null);
   }, [supabaseClient]);
 
   const linkWalletToAccount = useCallback(async () => {
     if (!wallet.publicKey) return { ok: false, error: "Connect Phantom first." };
+    if (authUser?.source === "demo") return { ok: false, error: "Wallet linking is unavailable for browser demo accounts." };
     if (!supabaseClient || !authUser) return { ok: false, error: "Sign in with Supabase first." };
-    const { data, error } = await supabaseClient.auth.updateUser({ data: { wallet_address: wallet.publicKey.toBase58() } });
+    if (!wallet.signMessage) return { ok: false, error: "This wallet cannot sign a verification message. Use Phantom to link your wallet." };
+    const address = wallet.publicKey.toBase58();
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const message = `Link this Solana wallet to my Vimsir account.\n\nWallet: ${address}\nAccount: ${authUser.id}\nNonce: ${nonce}`;
+    let signature: Uint8Array;
+    try {
+      signature = await wallet.signMessage(new TextEncoder().encode(message));
+    } catch (cause) {
+      return { ok: false, error: cause instanceof Error ? cause.message : "Wallet signature was declined." };
+    }
+    const signatureBase64 = btoa(String.fromCharCode(...signature));
+    const { data, error } = await supabaseClient.auth.updateUser({ data: {
+      wallet_address: address,
+      wallet_link_proof: { message, signature: signatureBase64, linked_at: new Date().toISOString() }
+    } });
     if (error) return { ok: false, error: error.message };
     if (data.user) setAuthUser(mapSupabaseUser(data.user));
     return { ok: true };
-  }, [wallet.publicKey, supabaseClient, authUser]);
+  }, [wallet.publicKey, wallet.signMessage, supabaseClient, authUser]);
 
   const hasAccess = useCallback((purchase: PurchaseRecord) => {
     if (purchase.status === "Refunded") return false;

@@ -53,7 +53,7 @@ cd vimsir/app
 npm install
 ```
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to enable real Supabase email authentication. Until configured, signup and login are clearly unavailable; there is no local fake account mode. Wallet connection is available only after authentication.
+The current MVP walkthrough uses browser-local demo accounts: users choose a username and password, and the account persists in that browser's local storage. No email is sent or verified. This demo flow stores credentials locally and is not secure for real users; wallet linking and on-chain actions still require their respective real wallet/auth flows. Replace it with Supabase Auth before using real accounts.
 
 Set `GEMINI_API_KEY` on the server to enable Scout. Keep it server-side and never use a `NEXT_PUBLIC_` variable for this key. Without it, Scout shows a configuration error instead of fabricated output.
 

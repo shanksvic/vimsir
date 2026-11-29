@@ -66,7 +66,7 @@ export interface AuthUserProfile {
   role: UserRole;
   isOrg: boolean;
   walletAddress?: string | null;
-  source: "supabase";
+  source: "supabase" | "demo";
 }
 
 export interface GatewayInvokeResult {
